@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>First Country In — the daily world vote to bring a country in</title>
-<meta name="description" content="The daily world vote. 10 days, one vote a day. The top 100 countries go through.">
+<meta name="description" content="The daily world vote. 20 days, one vote a day. The top 100 countries go through.">
 <meta name="theme-color" content="#0f1115">
 <meta property="og:title" content="First Country In">
-<meta property="og:description" content="The daily world vote. 10 days, one vote a day. The top 100 countries go through.">
+<meta property="og:description" content="The daily world vote. 20 days, one vote a day. The top 100 countries go through.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2334d399'/%3E%3Cpath d='M16 9v14M9 16h14' stroke='%230f1115' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -206,6 +206,16 @@ footer button:hover{color:var(--ink)}
 .bk{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 6px;font-size:12.5px}
 .bk .flag{width:18px;height:13px;border-radius:999px}
 .bk small{color:var(--faint)}
+
+/* live bar */
+.livebar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+  background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;margin-bottom:12px;font-size:14px;color:var(--dim)}
+.livebar b{color:var(--ink);font-weight:800}
+.lb-on{display:inline-flex;align-items:center;gap:8px;color:var(--in)}
+.lb-on b{color:var(--in)}
+.lb-sep{color:var(--faint)}
+.pdot{width:8px;height:8px;border-radius:50%;background:var(--in);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:lbpulse 2s infinite}
+@keyframes lbpulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
 </style>
 </head>
 <body>
@@ -217,6 +227,12 @@ footer button:hover{color:var(--ink)}
 
   <div class="offline" id="offline">Can't reach the server right now. Retrying…</div>
   <div class="banner" id="overBanner"><b>Act 1 is over.</b> The top 100 are locked in. Act 2 starts soon.</div>
+
+  <div class="livebar" id="livebar">
+    <span class="lb-on"><span class="pdot"></span><b id="lbOnline">—</b> online now</span>
+    <span class="lb-sep">·</span>
+    <span><b id="lbVotes" class="num">—</b> votes cast</span>
+  </div>
 
   <div class="stats">
     <div class="st"><b class="num" id="sDay">–</b><span>day</span></div>
@@ -353,9 +369,9 @@ footer button:hover{color:var(--ink)}
   <div class="box">
     <h2>Act 1</h2>
     <ol>
-      <li><b>Vote once a day</b> for a country you want in. Act 1 lasts 10 days.</li>
+      <li><b>Vote once a day</b> for a country you want in. Act 1 lasts 20 days.</li>
       <li>Votes are <b>secret</b> until the reveal at midnight UTC, then added to the running total.</li>
-      <li>After day 10, the <b>top 100</b> go through to Act 2.</li>
+      <li>After day 20, the <b>top 100</b> go through to Act 2.</li>
       <li><b>Guess</b> which country gets the most votes each day to build a streak.</li>
       <li><b>One boost a day.</b> The most-boosted country each day gets that day's votes doubled.</li>
     </ol>
@@ -365,7 +381,7 @@ footer button:hover{color:var(--ink)}
 <div class="modal" id="about">
   <div class="box">
     <h2>About</h2>
-    <p class="muted" style="font-size:14px">First Country In is a daily world game. The world starts empty, and every day everyone votes one country in. Act 1 runs for 10 days — the 100 most-voted countries go through to Act 2. No sign-up, and votes are anonymous.</p>
+    <p class="muted" style="font-size:14px">First Country In is a daily world game. The world starts empty, and every day everyone votes one country in. Act 1 runs for 20 days — the 100 most-voted countries go through to Act 2. No sign-up, and votes are anonymous.</p>
     <button class="btn" id="aboutOk">Close</button>
   </div>
 </div>
@@ -472,7 +488,9 @@ function show(id,on){$(id).style.display=on?"block":"none"}
 function render(){
   if(!S)return;
   $("sDay").textContent=S.day+"/"+S.days;
-  $("sAll").textContent=S.allVotes.toLocaleString();
+  $("sAll").textContent=(S.totalVotes!=null?S.totalVotes:S.allVotes).toLocaleString();
+  if(S.online!=null)$("lbOnline").textContent=Math.max(1,S.online).toLocaleString();
+  $("lbVotes").textContent=(S.totalVotes!=null?S.totalVotes:S.allVotes).toLocaleString();
   $("sVotes").textContent=S.open?S.votesToday.toLocaleString():"–";
   $("sOpen").textContent=Math.max(0,S.cut-S.standings.filter(function(x){return x.rank<=S.cut}).length);
   $("overBanner").classList.toggle("on",!!S.over);

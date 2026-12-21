@@ -1,8 +1,8 @@
 // First Country In — Act 1 backend (Cloudflare Pages Function + D1)
 //
-// Act 1: 10 days. One secret vote per visitor per day. At each daily reveal
+// Act 1: 20 days. One secret vote per visitor per day. At each daily reveal
 // (00:00 UTC) that day's votes are added to a running total and the standings
-// are updated. After day 10 the top 100 are locked in for Act 2.
+// are updated. After day 20 the top 100 are locked in for Act 2.
 //
 // GET    /api/state            game state for this visitor
 // POST   /api/vote   {id, reason}   today's vote (changeable until the reveal)
@@ -193,7 +193,7 @@ const NAME = {};
 COUNTRIES.forEach(([id, n]) => { NAME[id] = n; });
 
 const EPOCH = Date.UTC(2026, 11, 1);
-const ACT1_DAYS = 10;
+const ACT1_DAYS = 20;
 const CUT = 100;
 const MAX_VOTERS_PER_IP = 5;   // per day
 const REASON_MAX = 140;
@@ -221,6 +221,7 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS streaks (voter TEXT PRIMARY KEY, streak INTEGER, best INTEGER, last_round INTEGER)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS reasons (rid INTEGER PRIMARY KEY AUTOINCREMENT, voter TEXT, round INTEGER, cid TEXT, text TEXT, ts INTEGER, hearts INTEGER DEFAULT 0, UNIQUE (voter, round))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS hearts (voter TEXT, rid INTEGER, PRIMARY KEY (voter, rid))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS presence (vid TEXT PRIMARY KEY, ts INTEGER)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS i_votes_round ON votes (round)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS i_votes_cid ON votes (cid)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS i_reasons_round ON reasons (round)`),
@@ -337,6 +338,8 @@ async function state(db, env, voter) {
       entered: JSON.parse(rv.entered || "[]"), dropped: JSON.parse(rv.dropped || "[]") };
   }
   const allVotes = ((await db.prepare(`SELECT SUM(votes) AS t FROM daily`).first()) || {}).t || 0;
+  const totalVotes = ((await db.prepare(`SELECT COUNT(*) AS c FROM votes`).first()) || {}).c || 0;
+  const online = ((await db.prepare(`SELECT COUNT(*) AS c FROM presence WHERE ts > ?`).bind(Date.now() - 45000).first()) || {}).c || 0;
   let activeNations = [];
   if (done > 0) {
     const an = await db.prepare(`SELECT vc, COUNT(*) AS c FROM votes WHERE round<=? AND vc IS NOT NULL GROUP BY vc ORDER BY c DESC LIMIT 5`).bind(done).all();
@@ -369,7 +372,7 @@ async function state(db, env, voter) {
   return {
     day: Math.max(1, Math.min(round, ACT1_DAYS)), days: ACT1_DAYS, cut: CUT, open, over, revealed: done,
     nextAt: open ? EPOCH + dayNum(env) * dayMs(env) : null, now: Date.now(),
-    total: COUNTRIES.length, standings, last, allVotes, activeNations,
+    total: COUNTRIES.length, standings, last, allVotes, totalVotes, online, activeNations,
     votesToday: tv ? tv.c : 0, boostsToday: tb ? tb.c : 0, you,
   };
 }
@@ -410,7 +413,13 @@ export async function onRequest({ request, env }) {
     const needVoter = () => voter ? null : json({ error: "missing visitor id" }, 400);
     const closed = () => open ? null : json({ error: "Act 1 voting is closed" }, 409);
 
-    if (path === "/api/state" && m === "GET") return json(await state(db, env, voter));
+    if (path === "/api/state" && m === "GET") {
+      if (voter) {
+        try { await db.prepare(`INSERT INTO presence (vid, ts) VALUES (?,?) ON CONFLICT(vid) DO UPDATE SET ts=excluded.ts`).bind(voter, Date.now()).run(); } catch (e) {}
+        if (Math.random() < 0.05) { try { await db.prepare(`DELETE FROM presence WHERE ts < ?`).bind(Date.now() - 300000).run(); } catch (e) {} }
+      }
+      return json(await state(db, env, voter));
+    }
     if (path === "/api/reasons" && m === "GET") return json(await reasons(db, env, voter));
 
     if (path === "/api/origins" && m === "GET") {
