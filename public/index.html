@@ -192,6 +192,20 @@ footer button:hover{color:var(--ink)}
 .mvlbl{font-size:12px;color:var(--faint);margin-top:12px}
 .x2{font-size:10.5px;font-weight:800;color:#071a33;background:var(--boost);border-radius:5px;padding:1px 5px;margin-left:4px}
 .rankpill{font-size:11px;color:var(--faint);margin-left:6px}
+
+/* voter origins */
+.active{display:flex;flex-wrap:wrap;gap:8px}
+.anat{display:inline-flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 8px;font-size:13.5px}
+.anat .flag{width:22px;height:16px;border-radius:3px}
+.anat b{font-weight:700}.anat small{color:var(--faint);font-size:11.5px}
+.sr.clk{cursor:pointer}
+.sr.clk:hover{background:var(--card2)}
+.sr .cv{margin-left:6px;color:var(--faint);font-size:12px;transition:transform .15s}
+.sr.open .cv{transform:rotate(90deg)}
+.backers{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:2px 4px 8px 62px}
+.bk{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 6px;font-size:12.5px}
+.bk .flag{width:18px;height:13px;border-radius:999px}
+.bk small{color:var(--faint)}
 </style>
 </head>
 <body>
@@ -318,6 +332,10 @@ footer button:hover{color:var(--ink)}
         <button class="btn" id="imgBtn">Make my image</button>
       </div>
     </div>
+    <div class="card mt">
+      <h3>Most active countries <small>where votes come from</small></h3>
+      <div class="active" id="activeNations"></div>
+    </div>
   </section>
 
   <!-- WHY -->
@@ -347,12 +365,13 @@ footer button:hover{color:var(--ink)}
 <div class="modal" id="about">
   <div class="box">
     <h2>About</h2>
-    <p class="muted" style="font-size:14px">First Country In is the reverse of <a href="https://lastcountry.social" target="_blank" rel="noopener" style="color:var(--dim)">Last Country Standing</a>. In Act 1 the world votes countries in. The top 100 go on to Act 2. No sign-up. Votes are anonymous.</p>
+    <p class="muted" style="font-size:14px">First Country In is a daily world game. The world starts empty, and every day everyone votes one country in. Act 1 runs for 10 days — the 100 most-voted countries go through to Act 2. No sign-up, and votes are anonymous.</p>
     <button class="btn" id="aboutOk">Close</button>
   </div>
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="vendor/iso2.js"></script>
 <script src="vendor/countries.js"></script>
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
@@ -366,6 +385,10 @@ var FLAG_BASE="https://cdn.jsdelivr.net/npm/flag-icons@7.9.0/flags/4x3/";
 function flagEl(id,cls){var c=BY[id],img=document.createElement("img");img.className="flag"+(cls?" "+cls:"");img.alt="";img.loading="lazy";
   if(c&&c.f){img.src=FLAG_BASE+c.f+".svg";img.onerror=function(){img.removeAttribute("src")}}return img}
 function nm(id){return BY[id]?BY[id].n:"?"}
+var ISO2=window.ISO2||{};
+function isoName(c){return ISO2[c]?ISO2[c][0]:(c||"?")}
+function isoFlag(c,cls){var img=document.createElement("img");img.className="flag"+(cls?" "+cls:"");img.alt="";img.loading="lazy";
+  var f=ISO2[c]?ISO2[c][1]:null;if(f){img.src=FLAG_BASE+f+".svg";img.onerror=function(){img.removeAttribute("src")}}return img}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function plural(n,w){return n.toLocaleString()+" "+w+(n===1?"":"s")}
 var toastT;function toast(m,err){var t=$("toast");t.textContent=m;t.className="toast on"+(err?" err":"");clearTimeout(toastT);toastT=setTimeout(function(){t.className="toast"},2400)}
@@ -383,7 +406,7 @@ function api(path,method,body){
 var S=null,offset=0,RANK={},moved={};
 var sel={vote:null,guess:null},tab="vote";
 function apply(d){
-  S=d;offset=d.now-Date.now();RANK={};moved={};
+  S=d;offset=d.now-Date.now();RANK={};moved={};originsCache={};
   d.standings.forEach(function(x){RANK[x.id]=x});
   if(d.last)(d.last.entered||[]).forEach(function(id){moved[id]=1});
   $("offline").classList.remove("on");render();
@@ -453,7 +476,7 @@ function render(){
   $("sVotes").textContent=S.open?S.votesToday.toLocaleString():"–";
   $("sOpen").textContent=Math.max(0,S.cut-S.standings.filter(function(x){return x.rank<=S.cut}).length);
   $("overBanner").classList.toggle("on",!!S.over);
-  renderVote();renderGuess();renderLast();renderStand();renderTop10();paintMap();
+  renderVote();renderGuess();renderLast();renderStand();renderTop10();renderActive();paintMap();
 }
 function renderVote(){
   var y=S.you;
@@ -513,7 +536,10 @@ function renderStand(){
     var r=el("div","sr"+(x.rank>=cut-5&&x.rank<=cut+5?" bub":"")+(top10[x.id]?" me":""));
     r.appendChild(el("span","rk","#"+x.rank));
     var mv;if(!x.prev)mv=el("span","mv nw",S.revealed>1?"NEW":"");else if(x.prev>x.rank)mv=el("span","mv up","▲"+(x.prev-x.rank));else if(x.prev<x.rank)mv=el("span","mv dn","▼"+(x.rank-x.prev));else mv=el("span","mv eq","–");
-    r.appendChild(mv);r.appendChild(flagEl(x.id));r.appendChild(el("span","nm",nm(x.id)));r.appendChild(el("span","vt num",plural(x.total,"vote")));
+    r.appendChild(mv);r.appendChild(flagEl(x.id));r.appendChild(el("span","nm",nm(x.id)));
+    var vt=el("span","vt num",plural(x.total,"vote"));r.appendChild(vt);r.appendChild(el("span","cv","›"));
+    r.className+=" clk";
+    (function(id,row){row.onclick=function(){toggleBackers(id,row)}})(x.id,r);
     frag.appendChild(r)});
   if(!q&&!cutDone&&S.standings.length<cut){var n=cut-S.standings.length;frag.appendChild(el("div","cutline",n+(n===1?" open spot":" open spots")))}
   var unr=C.filter(function(c){return !RANK[c.id]&&(!q||c.n.toLowerCase().indexOf(q)>=0)});
@@ -521,6 +547,25 @@ function renderStand(){
   box.appendChild(frag);
 }
 
+var originsCache={};
+function toggleBackers(id,row){
+  var nx=row.nextSibling;
+  if(nx&&nx.classList&&nx.classList.contains("backers")){nx.parentNode.removeChild(nx);row.classList.remove("open");return}
+  row.classList.add("open");
+  var bk=el("div","backers");bk.appendChild(el("small","muted","loading…"));row.parentNode.insertBefore(bk,row.nextSibling);
+  function fill(d){bk.innerHTML="";var items=(d&&d.backers)||[];
+    if(!items.length){bk.appendChild(el("small","muted","No country data yet."));return}
+    items.forEach(function(o){var c=el("span","bk");c.appendChild(isoFlag(o.vc));c.appendChild(document.createTextNode(isoName(o.vc)));c.appendChild(el("small",null,String(o.n)));bk.appendChild(c)})}
+  if(originsCache[id])fill(originsCache[id]);
+  else api("/api/origins?id="+encodeURIComponent(id)).then(function(d){originsCache[id]=d;if(bk.parentNode)fill(d)}).catch(function(){bk.innerHTML="";bk.appendChild(el("small","muted","Couldn't load."))});
+}
+function renderActive(){
+  var box=$("activeNations");if(!box)return;box.innerHTML="";
+  var a=(S&&S.activeNations)||[];
+  if(!a.length){box.appendChild(el("small","muted","Appears after the first reveal."));return}
+  a.forEach(function(o,i){var c=el("span","anat");c.appendChild(isoFlag(o.vc));
+    var b=el("b",null,isoName(o.vc));c.appendChild(b);c.appendChild(el("small",null,plural(o.n,"vote")));box.appendChild(c)});
+}
 /* top 10 */
 function getTop(){try{return(JSON.parse(localStorage.getItem("fci_top10"))||[]).filter(function(id){return BY[id]})}catch(e){return[]}}
 function setTop(a){try{localStorage.setItem("fci_top10",JSON.stringify(a))}catch(e){}renderTop10();if(S)renderStand()}

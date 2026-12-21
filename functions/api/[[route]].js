@@ -213,7 +213,7 @@ async function sha(s) {
 async function ensureSchema(db) {
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS votes (voter TEXT, round INTEGER, cid TEXT, ip TEXT, ts INTEGER, PRIMARY KEY (voter, round))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS votes (voter TEXT, round INTEGER, cid TEXT, ip TEXT, vc TEXT, ts INTEGER, PRIMARY KEY (voter, round))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS guesses (voter TEXT, round INTEGER, cid TEXT, PRIMARY KEY (voter, round))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS boosts (voter TEXT, round INTEGER, cid TEXT, PRIMARY KEY (voter, round))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS daily (round INTEGER, cid TEXT, votes INTEGER, raw INTEGER, PRIMARY KEY (round, cid))`),
@@ -222,8 +222,14 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS reasons (rid INTEGER PRIMARY KEY AUTOINCREMENT, voter TEXT, round INTEGER, cid TEXT, text TEXT, ts INTEGER, hearts INTEGER DEFAULT 0, UNIQUE (voter, round))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS hearts (voter TEXT, rid INTEGER, PRIMARY KEY (voter, rid))`),
     db.prepare(`CREATE INDEX IF NOT EXISTS i_votes_round ON votes (round)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS i_votes_cid ON votes (cid)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS i_reasons_round ON reasons (round)`),
   ]);
+}
+async function migrate(db) {
+  if (await getMeta(db, "mig_vc") === "1") return;
+  try { await db.prepare(`ALTER TABLE votes ADD COLUMN vc TEXT`).run(); } catch (e) { /* already there */ }
+  await setMeta(db, "mig_vc", "1");
 }
 async function getMeta(db, k) { const r = await db.prepare(`SELECT v FROM meta WHERE k=?`).bind(k).first(); return r ? r.v : null; }
 async function setMeta(db, k, v) { await db.prepare(`INSERT INTO meta (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, String(v)).run(); }
@@ -331,6 +337,11 @@ async function state(db, env, voter) {
       entered: JSON.parse(rv.entered || "[]"), dropped: JSON.parse(rv.dropped || "[]") };
   }
   const allVotes = ((await db.prepare(`SELECT SUM(votes) AS t FROM daily`).first()) || {}).t || 0;
+  let activeNations = [];
+  if (done > 0) {
+    const an = await db.prepare(`SELECT vc, COUNT(*) AS c FROM votes WHERE round<=? AND vc IS NOT NULL GROUP BY vc ORDER BY c DESC LIMIT 5`).bind(done).all();
+    activeNations = (an.results || []).map((x) => ({ vc: x.vc, n: x.c }));
+  }
   const tv = open ? await db.prepare(`SELECT COUNT(*) AS c FROM votes WHERE round=?`).bind(round).first() : null;
   const tb = open ? await db.prepare(`SELECT COUNT(*) AS c FROM boosts WHERE round=?`).bind(round).first() : null;
 
@@ -358,7 +369,7 @@ async function state(db, env, voter) {
   return {
     day: Math.max(1, Math.min(round, ACT1_DAYS)), days: ACT1_DAYS, cut: CUT, open, over, revealed: done,
     nextAt: open ? EPOCH + dayNum(env) * dayMs(env) : null, now: Date.now(),
-    total: COUNTRIES.length, standings, last, allVotes,
+    total: COUNTRIES.length, standings, last, allVotes, activeNations,
     votesToday: tv ? tv.c : 0, boostsToday: tb ? tb.c : 0, you,
   };
 }
@@ -392,6 +403,7 @@ export async function onRequest({ request, env }) {
 
   try {
     await ensureSchema(db);
+    await migrate(db);
     await resolve(db, env);
     const round = await currentRound(db, env);
     const open = round >= 1 && round <= ACT1_DAYS && (await revealedUpTo(db)) < ACT1_DAYS;
@@ -401,18 +413,44 @@ export async function onRequest({ request, env }) {
     if (path === "/api/state" && m === "GET") return json(await state(db, env, voter));
     if (path === "/api/reasons" && m === "GET") return json(await reasons(db, env, voter));
 
+    if (path === "/api/origins" && m === "GET") {
+      const done = await revealedUpTo(db);
+      const id = String(url.searchParams.get("id") || "");
+      if (!NAME[id] || done < 1) return json({ id, backers: [] });
+      const r = await db.prepare(`SELECT vc, COUNT(*) AS c FROM votes WHERE cid=? AND round<=? AND vc IS NOT NULL GROUP BY vc ORDER BY c DESC LIMIT 5`).bind(id, done).all();
+      return json({ id, backers: (r.results || []).map((x) => ({ vc: x.vc, n: x.c })) });
+    }
+
+    if (path === "/api/admin" && m === "GET") {
+      const key = request.headers.get("x-admin-key") || url.searchParams.get("key") || "";
+      if (!env.ADMIN_KEY) return json({ error: "Admin not set up (ADMIN_KEY missing)" }, 503);
+      if (key !== env.ADMIN_KEY) return json({ error: "Wrong key" }, 401);
+      const live = await db.prepare(`SELECT cid, COUNT(*) AS c FROM votes WHERE round=? GROUP BY cid ORDER BY c DESC`).bind(round).all();
+      const liveTally = (live.results || []).filter((x) => NAME[x.cid]).map((x) => ({ id: x.cid, v: x.c }));
+      const go = await db.prepare(`SELECT cid, COUNT(*) AS c FROM guesses WHERE round=? GROUP BY cid ORDER BY c DESC LIMIT 10`).bind(round).all();
+      const guessTally = (go.results || []).filter((x) => NAME[x.cid]).map((x) => ({ id: x.cid, v: x.c }));
+      const orig = await db.prepare(`SELECT vc, COUNT(*) AS c FROM votes WHERE round=? AND vc IS NOT NULL GROUP BY vc ORDER BY c DESC LIMIT 10`).bind(round).all();
+      const todayOrigins = (orig.results || []).map((x) => ({ vc: x.vc, n: x.c }));
+      const bo = await db.prepare(`SELECT cid, COUNT(*) AS c FROM boosts WHERE round=? GROUP BY cid ORDER BY c DESC LIMIT 5`).bind(round).all();
+      const boostTally = (bo.results || []).filter((x) => NAME[x.cid]).map((x) => ({ id: x.cid, v: x.c }));
+      const st = await state(db, env, null);
+      return json({ day: st.day, days: ACT1_DAYS, open: open, votesToday: st.votesToday, boostsToday: st.boostsToday,
+        liveTally, guessTally, boostTally, todayOrigins, standings: st.standings });
+    }
+
     if (path === "/api/vote" && m === "POST") {
       const e = needVoter() || closed(); if (e) return e;
       const id = String(body.id || "");
       if (!NAME[id]) return json({ error: "Unknown country" }, 400);
       const ip = await sha((request.headers.get("cf-connecting-ip") || "local") + ":" + round);
+      const vc = (request.headers.get("cf-ipcountry") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2) || null;
       const already = await db.prepare(`SELECT 1 FROM votes WHERE voter=? AND round=?`).bind(voter, round).first();
       if (!already) {
         const n = await db.prepare(`SELECT COUNT(*) AS c FROM votes WHERE round=? AND ip=?`).bind(round, ip).first();
         if (n && n.c >= MAX_VOTERS_PER_IP) return json({ error: "Too many votes from this network today" }, 429);
       }
-      const stmts = [db.prepare(`INSERT INTO votes (voter, round, cid, ip, ts) VALUES (?,?,?,?,?)
-        ON CONFLICT(voter, round) DO UPDATE SET cid=excluded.cid, ts=excluded.ts`).bind(voter, round, id, ip, Date.now())];
+      const stmts = [db.prepare(`INSERT INTO votes (voter, round, cid, ip, vc, ts) VALUES (?,?,?,?,?,?)
+        ON CONFLICT(voter, round) DO UPDATE SET cid=excluded.cid, vc=excluded.vc, ts=excluded.ts`).bind(voter, round, id, ip, vc, Date.now())];
       const text = cleanText(body.reason);
       if (text) stmts.push(db.prepare(`INSERT INTO reasons (voter, round, cid, text, ts) VALUES (?,?,?,?,?)
         ON CONFLICT(voter, round) DO UPDATE SET cid=excluded.cid, text=excluded.text, ts=excluded.ts`).bind(voter, round, id, text, Date.now()));

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>FCI · Admin</title>
+<style>
+  :root{--bg:#0f1115;--card:#181c24;--line:#262c38;--ink:#eef1f6;--dim:#9aa3b2;--faint:#6b7384;--in:#34d399;--sel:#fbbf24;--boost:#60a5fa;--bad:#f87171}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;padding:18px}
+  .wrap{max-width:900px;margin:0 auto}
+  h1{font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px}
+  .tag{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--sel);border:1px solid var(--sel);border-radius:6px;padding:2px 7px}
+  .muted{color:var(--faint);font-size:13px}
+  .num{font-variant-numeric:tabular-nums}
+  .gate{max-width:360px;margin:60px auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+  input{width:100%;background:#0b0d11;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:12px;font-size:15px;outline:none;margin:12px 0}
+  button{background:var(--in);color:#062b1d;border:0;border-radius:10px;padding:11px 16px;font-weight:800;font-size:15px;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:600}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:120px}
+  .st b{display:block;font-size:22px;font-weight:800}.st span{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h2{font-size:15px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .card h2 small{font-weight:500;color:var(--faint);font-size:12px}
+  .row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .rk{color:var(--faint);font-weight:700;font-size:12px;width:26px}
+  .flag{width:22px;height:16px;border-radius:3px;object-fit:cover;background:var(--line)}
+  .flag.r{border-radius:999px}
+  .v{margin-left:auto;color:var(--dim);font-weight:600}
+  .lead{color:var(--sel);font-weight:800}
+  .err{color:var(--bad);font-size:13px;margin-top:8px}
+  .warn{background:#2a2410;border:1px solid #5b4a1a;color:#f3e3b0;border-radius:10px;padding:8px 12px;font-size:12.5px;margin:10px 0}
+  .refresh{font-size:12px;color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="gate" class="gate">
+    <h1 style="justify-content:center">FCI Admin</h1>
+    <p class="muted">Enter the admin key to see the live tally.</p>
+    <input id="key" type="password" placeholder="Admin key" autocomplete="off">
+    <button id="enter">Unlock</button>
+    <div class="err" id="gateErr"></div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="top">
+      <h1>First Country In <span class="tag">ADMIN</span></h1>
+      <div>
+        <span class="refresh" id="refresh">—</span>
+        <button class="ghost" id="logout" style="margin-left:8px">Lock</button>
+      </div>
+    </div>
+    <div class="warn">Live, secret data. Current-day votes are hidden from the public until the reveal — this page is only for you.</div>
+    <div class="stats">
+      <div class="st"><b class="num" id="sDay">–</b><span>day</span></div>
+      <div class="st"><b class="num" id="sVotes">–</b><span>votes today</span></div>
+      <div class="st"><b class="num" id="sBoosts">–</b><span>boosts today</span></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Today's live tally <small>who's winning now</small></h2>
+        <div id="live"></div>
+      </div>
+      <div class="card">
+        <h2>Running standings <small id="standNote"></small></h2>
+        <div id="stand"></div>
+      </div>
+      <div class="card">
+        <h2>Today's votes by country</h2>
+        <div id="origins"></div>
+      </div>
+      <div class="card">
+        <h2>Today's guesses &amp; boosts</h2>
+        <div id="gb"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/iso2.js"></script>
+<script src="vendor/countries.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var C=window.COUNTRIES||[],BY={};C.forEach(function(c){BY[c.id]=c});
+var ISO2=window.ISO2||{},FLAG_BASE="https://cdn.jsdelivr.net/npm/flag-icons@7.9.0/flags/4x3/";
+function nm(id){return BY[id]?BY[id].n:id}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function cflag(id,cls){var c=BY[id],i=el("img","flag"+(cls?" "+cls:""));i.alt="";if(c&&c.f){i.src=FLAG_BASE+c.f+".svg";i.onerror=function(){i.removeAttribute("src")}}return i}
+function iflag(code,cls){var i=el("img","flag"+(cls?" "+cls:""));i.alt="";var f=ISO2[code]?ISO2[code][1]:null;if(f){i.src=FLAG_BASE+f+".svg";i.onerror=function(){i.removeAttribute("src")}}return i}
+function iname(code){return ISO2[code]?ISO2[code][0]:code}
+
+var KEY=null;try{KEY=localStorage.getItem("fci_admin_key")}catch(e){}
+var timer=null;
+
+function rows(box,items,render){box.innerHTML="";if(!items.length){box.appendChild(el("div","row muted","Nothing yet."));return}
+  items.forEach(function(it,i){box.appendChild(render(it,i))})}
+
+function draw(d){
+  $("sDay").textContent=d.day+"/"+d.days;
+  $("sVotes").textContent=(d.votesToday||0).toLocaleString();
+  $("sBoosts").textContent=(d.boostsToday||0).toLocaleString();
+  var lead=d.liveTally.length?d.liveTally[0].v:0;
+  rows($("live"),d.liveTally.slice(0,15),function(it,i){var r=el("div","row");r.appendChild(el("span","rk","#"+(i+1)));r.appendChild(cflag(it.id));
+    var n=el("span",(i===0?"lead":""),nm(it.id));r.appendChild(n);r.appendChild(el("span","v num",it.v));return r});
+  $("standNote").textContent=d.standings.length?"top 15":"";
+  rows($("stand"),d.standings.slice(0,15),function(it){var r=el("div","row");r.appendChild(el("span","rk","#"+it.rank));r.appendChild(cflag(it.id));
+    r.appendChild(el("span",null,nm(it.id)));r.appendChild(el("span","v num",it.total));return r});
+  rows($("origins"),d.todayOrigins,function(it){var r=el("div","row");r.appendChild(iflag(it.vc));r.appendChild(el("span",null,iname(it.vc)));r.appendChild(el("span","v num",it.n));return r});
+  var gb=$("gb");gb.innerHTML="";
+  gb.appendChild(el("div","muted","Guesses"));
+  var g=el("div");d.guessTally.length?d.guessTally.slice(0,8).forEach(function(it){var r=el("div","row");r.appendChild(cflag(it.id));r.appendChild(el("span",null,nm(it.id)));r.appendChild(el("span","v num",it.v));g.appendChild(r)}):g.appendChild(el("div","row muted","None."));gb.appendChild(g);
+  gb.appendChild(el("div","muted","Boosts"));
+  var b=el("div");d.boostTally.length?d.boostTally.forEach(function(it){var r=el("div","row");r.appendChild(cflag(it.id));r.appendChild(el("span",null,nm(it.id)));r.appendChild(el("span","v num",it.v));b.appendChild(r)}):b.appendChild(el("div","row muted","None."));gb.appendChild(b);
+  var t=new Date();$("refresh").textContent="updated "+t.toLocaleTimeString();
+}
+
+function poll(){
+  fetch("/api/admin",{headers:{"x-admin-key":KEY}}).then(function(r){
+    if(r.status===401){fail("Wrong key.");return null}
+    if(r.status===503){fail("Admin key isn't set up in Cloudflare yet.");return null}
+    return r.json();
+  }).then(function(d){if(d&&!d.error){show();draw(d)}}).catch(function(){$("refresh").textContent="connection error — retrying"});
+}
+function fail(msg){try{localStorage.removeItem("fci_admin_key")}catch(e){}KEY=null;if(timer)clearInterval(timer);
+  $("app").style.display="none";$("gate").style.display="block";$("gateErr").textContent=msg}
+function show(){$("gate").style.display="none";$("app").style.display="block"}
+function start(){show();poll();if(timer)clearInterval(timer);timer=setInterval(poll,5000)}
+
+$("enter").onclick=function(){var v=$("key").value.trim();if(!v)return;KEY=v;try{localStorage.setItem("fci_admin_key",v)}catch(e){}$("gateErr").textContent="";start()};
+$("key").addEventListener("keydown",function(e){if(e.key==="Enter")$("enter").click()});
+$("logout").onclick=function(){fail("")};
+if(KEY)start();
+})();
+</script>
+</body>
+</html>
