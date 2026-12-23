@@ -367,7 +367,7 @@ async function state(db, env, voter) {
   const tv = open ? await db.prepare(`SELECT COUNT(*) AS c FROM votes WHERE round=?`).bind(round).first() : null;
   const totalVotes = allVotes + (tv ? tv.c : 0);
 
-  const you = { vote: null, reason: "", guess: null, streak: 0, best: 0, lastGuess: null, lastGuessRight: false };
+  const you = { vote: null, reason: "", guess: null, streak: 0, best: 0, last: null, lastGuess: null, lastGuessRight: false };
   if (voter) {
     if (open) {
       const v = await db.prepare(`SELECT cid FROM votes WHERE voter=? AND round=?`).bind(voter, round).first();
@@ -375,6 +375,9 @@ async function state(db, env, voter) {
       const g = await db.prepare(`SELECT cid FROM guesses WHERE voter=? AND round=?`).bind(voter, round).first();
       you.vote = v ? v.cid : null; you.reason = rs ? rs.text : ""; you.guess = g ? g.cid : null;
     }
+    // the last country they voted for that has been revealed
+    const lv = await db.prepare(`SELECT cid, round FROM votes WHERE voter=? AND round<=? ORDER BY round DESC LIMIT 1`).bind(voter, done).first();
+    if (lv) you.last = { id: lv.cid, day: lv.round };
     const s = await db.prepare(`SELECT streak, best, last_round FROM streaks WHERE voter=?`).bind(voter).first();
     you.streak = s && s.last_round === done ? s.streak : 0;
     you.best = s ? s.best : 0;

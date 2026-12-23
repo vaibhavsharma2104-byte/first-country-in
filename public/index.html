@@ -261,6 +261,27 @@ footer button:hover{color:var(--ink)}
   .t5{width:auto;flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px 8px 12px;gap:8px;font-size:14px}.t5 .rk{font-size:15px;width:auto}.t5 .n{margin:0}
   .zoom{position:static;transform:none;justify-content:center;margin:-4px 0 12px}
 }
+#fightCard{margin-bottom:12px}
+.result{margin-bottom:12px}
+.rs-h{display:flex;align-items:center;gap:12px}
+.rs-h .nm{font:400 26px/1.1 Anton,Impact,sans-serif;letter-spacing:.015em}
+.rs-h .k{font-size:13px;color:var(--dim);margin-bottom:2px}
+.rs-t{margin-top:10px;font-size:15px;color:var(--ink)}
+.rs-a{display:flex;gap:8px;flex-wrap:wrap}.rs-a>.btn{flex:0 1 260px}
+.shr{margin-top:14px}.shr .lb{font-weight:700;margin-bottom:8px;color:var(--ink);font-size:14px}
+.shr .bs{display:flex;gap:8px;flex-wrap:wrap}
+.shr .bs>*{flex:1 1 90px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none;padding:8px 12px;cursor:pointer}
+.shr .bs>.p{background:var(--in);border-color:var(--in);color:#062b1d}
+.ft{padding:12px 0;border-bottom:1px solid var(--line)}.ft:first-child{padding-top:2px}.ft:last-child{border-bottom:0;padding-bottom:0}
+.ft .sd{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.ft button{display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font-weight:700;font-size:15px;text-align:left;min-height:44px;min-width:0;cursor:pointer;padding:0}
+.ft button span{min-width:0;overflow-wrap:anywhere}.ft button.b{flex-direction:row-reverse;text-align:right}
+.ft button:hover span{text-decoration:underline}
+.ft .sc{font:400 22px/1 Anton,Impact,sans-serif;white-space:nowrap}
+.ft .tug{height:6px;border-radius:6px;background:#ffd34d;overflow:hidden;margin-top:4px}.ft .tug i{display:block;height:100%;background:var(--in);border-right:2px solid var(--bg)}
+.ft .g{text-align:center;font-size:13px;color:var(--dim);margin-top:6px}
+.sr .nm .gap{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+.sr .nm{white-space:normal}
 </style>
 </head>
 <body>
@@ -296,17 +317,18 @@ footer button:hover{color:var(--ink)}
     <button class="tab" data-tab="guess"><span class="l">Guess today's #1</span><span class="s">Guess</span></button>
     <button class="tab" data-tab="top"><span class="l">Top 100</span><span class="s">Top 100</span></button>
     <button class="tab" data-tab="chat"><span class="l">World chat</span><span class="s">Chat</span></button>
-    <button class="tab" data-tab="why"><span class="l">Why people voted</span><span class="s">Why</span></button>
+    <button class="tab" data-tab="why"><span class="l">Voters' reasons</span><span class="s">Reasons</span></button>
   </div>
 
   <!-- VOTE -->
   <section class="pane on" id="pane-vote">
+    <div class="card result" id="result" style="display:none"></div>
     <div class="grid">
       <div class="card">
         <h3>Your vote today <small>secret until the reveal</small></h3>
         <div id="voteOpen">
           <div class="pick" id="votePick"><span class="ph">Pick a country on the map or below</span></div>
-          <textarea class="reason" id="reason" maxlength="140" placeholder="Why? (optional, shown after the reveal)"></textarea>
+          <textarea class="reason" id="reason" maxlength="140" placeholder="Your reason (optional, shown after the reveal)"></textarea>
           <div class="count"><span id="rc">0</span>/140</div>
           <button class="btn" id="voteBtn" disabled>Vote</button>
           <p class="muted mt">One vote a day. It can't be changed.</p>
@@ -317,11 +339,16 @@ footer button:hover{color:var(--ink)}
           <div class="locked"><span id="voteFlag"></span><div><div class="t">Your vote</div><div class="nm" id="voteName"></div></div></div>
           <p class="muted mt" id="voteReason"></p>
           <p class="muted mt">Votes are final. You can vote again after the reveal.</p>
+          <div id="voteShare"></div>
         </div>
         <div id="voteClosed" class="closed" style="display:none">Voting for Act 1 is closed.</div>
       </div>
 
       <div>
+        <div class="card" id="fightCard" style="display:none">
+          <h3>Closest fights <small id="fightNote"></small></h3>
+          <div id="fights"></div>
+        </div>
         <div class="card">
           <h3>Last reveal <small id="lastDay"></small></h3>
           <div id="lastBox"><p class="muted">First reveal at the end of day 1.</p></div>
@@ -418,6 +445,7 @@ footer button:hover{color:var(--ink)}
       <li>Votes are <b>secret</b> until the reveal at midnight UTC, then added to the running total.</li>
       <li>After day 20, the <b>top 100</b> go through to Act 2.</li>
       <li><b>Guess</b> which country gets the most votes each day to build a streak.</li>
+      <li><b>Closest fights</b> shows the countries that are only a few votes apart.</li>
       <li><b>Tap any country</b> to see which countries its votes came from.</li>
     </ol>
     <button class="btn" id="helpOk">Got it</button>
@@ -431,6 +459,7 @@ footer button:hover{color:var(--ink)}
     <button class="btn ghost" id="cfNo">Go back</button>
   </div>
 </div>
+<div class="modal" id="after"><div class="box" id="afterBox" role="dialog" aria-modal="true"></div></div>
 <div class="modal" id="about">
   <div class="box">
     <h2>About</h2>
@@ -746,7 +775,7 @@ function openPanel(id){
   if(panelId!==id){flyTo(id);shots=[];rings=[];lastBeat=performance.now()-(originsCache[id]?2500:0)}
   panelId=id;var p=$("cpanel"),r=RANK[id];p.innerHTML="";p.style.display="block";
   var h=el("div","cphead");h.appendChild(flagEl(id,"lg"));
-  var t=el("div");t.appendChild(el("div","nm",nm(id)));t.appendChild(el("div","muted",r?"#"+r.rank+" · "+plural(r.total,"vote"):"No votes revealed yet"));h.appendChild(t);
+  var t=el("div");t.appendChild(el("div","nm",nm(id)));t.appendChild(el("div","muted",r?"#"+r.rank+" · "+plural(r.total,"vote")+(gapText(id)?" · "+lowFirst(gapText(id)):""):"No votes revealed yet"));h.appendChild(t);
   var x=el("button","iconbtn","✕");x.type="button";x.setAttribute("aria-label","Close");x.onclick=function(){panelId=null;p.style.display="none";G.rest=performance.now()+1500;zoomTo(1);G.dirty=true};h.appendChild(x);
   p.appendChild(h);
   if(r)p.appendChild(el("div","mvlbl","Who voted for "+nm(id)));
@@ -782,13 +811,14 @@ function renderStats(){
 }
 function render(){
   if(!S)return;
-  renderTop5();renderVote();renderGuess();renderLast();renderStand();renderTop10();if(panelId)openPanel(panelId);paintMap();
+  renderTop5();renderVote();renderGuess();renderLast();renderFights();renderResult();renderStand();renderTop10();if(panelId)openPanel(panelId);paintMap();
 }
 function renderVote(){
   var y=S.you;
   if(!S.open){show("voteOpen",0);show("voteDone",0);show("voteClosed",1)}
   else if(y.vote){show("voteOpen",0);show("voteClosed",0);show("voteDone",1);
     var f=$("voteFlag");f.innerHTML="";f.appendChild(flagEl(y.vote,"lg"));$("voteName").textContent=nm(y.vote);
+    var vs=$("voteShare");vs.innerHTML="";vs.appendChild(shareRow(y.vote,"Get more votes for "+nm(y.vote)));
     $("voteReason").textContent=y.reason?("“"+y.reason+"”"):"No reason given."}
   else{show("voteDone",0);show("voteClosed",0);show("voteOpen",1);
     pickBox("votePick",sel.vote,"Pick a country on the map or below");$("voteBtn").disabled=!sel.vote;
@@ -841,7 +871,7 @@ function renderStand(){
     var r=el("div","sr"+(x.rank>=cut-5&&x.rank<=cut+5?" bub":"")+(top10[x.id]?" me":""));
     r.appendChild(el("span","rk","#"+x.rank));
     var mv;if(!x.prev)mv=el("span","mv nw",S.revealed>1?"NEW":"");else if(x.prev>x.rank)mv=el("span","mv up","▲"+(x.prev-x.rank));else if(x.prev<x.rank)mv=el("span","mv dn","▼"+(x.rank-x.prev));else mv=el("span","mv eq","–");
-    r.appendChild(mv);r.appendChild(flagEl(x.id));r.appendChild(el("span","nm",nm(x.id)));
+    r.appendChild(mv);r.appendChild(flagEl(x.id));var nn=el("span","nm",nm(x.id)),gt=gapText(x.id);if(gt)nn.appendChild(el("span","gap",gt));r.appendChild(nn);
     var vt=el("span","vt num",plural(x.total,"vote"));r.appendChild(vt);r.appendChild(el("span","cv","›"));
     r.className+=" clk";
     (function(id,row){row.onclick=function(){openRow=openRow===id?null:id;renderStand()}})(x.id,r);
@@ -903,6 +933,80 @@ $("imgBtn").onclick=function(){
     else{var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="first-country-in.png";document.body.appendChild(a);a.click();a.remove();toast("Image saved")}},"image/png");
 };
 
+/* rivals: who is just above and below a country in the last revealed table */
+function rivals(id){var r=RANK[id];if(!r)return{};var up=S.standings[r.rank-2],dn=S.standings[r.rank];
+  return{r:r,up:up,dn:dn,gu:up?up.total-r.total:0,gd:dn?r.total-dn.total:0}}
+// talk about the nearest rival: the one above, unless the one below is much closer
+function chasing(v){return !!v.up&&(!v.dn||v.gu<=Math.max(3,v.gd))}
+function gapText(id){var v=rivals(id);if(!v.r)return"";
+  if(chasing(v))return v.gu?plural(v.gu,"vote")+" behind "+nm(v.up.id):"Level on votes with "+nm(v.up.id);
+  return v.dn?(v.gd?plural(v.gd,"vote")+" ahead of "+nm(v.dn.id):"Level on votes with "+nm(v.dn.id)):""}
+function names(a){var n=a.slice(0,2).map(nm);if(a.length>2)return n.join(", ")+" and "+(a.length-2)+" more";return n.join(" and ")}
+function lowFirst(t){return t.replace(/^Level/,"level")}
+
+/* sharing */
+function rally(id){
+  var v=rivals(id),n=nm(id),t;
+  if(!v.r)t=n+" has no votes on the board yet at First Country In. Help me get it in:";
+  else if(!v.up)t=n+" is #1 at First Country In. Think your country can beat it? Vote:";
+  else t=n+" is #"+v.r.rank+" at First Country In, "+lowFirst(gapText(id))+(chasing(v)?". Help it move up:":". Help it stay ahead:");
+  return t;
+}
+function shareRow(id,label){
+  var w=el("div","shr"),b=el("div","bs"),url=location.origin+"/",t=rally(id);w.appendChild(el("div","lb",label));
+  var a=el("a","p","WhatsApp");a.href="https://wa.me/?text="+encodeURIComponent(t+" "+url);a.target="_blank";a.rel="noopener";b.appendChild(a);
+  if(navigator.share){var m=el("button",null,"Share");m.type="button";m.onclick=function(){navigator.share({title:"First Country In",text:t,url:url}).catch(function(){})};b.appendChild(m)}
+  var c=el("button",null,"Copy link");c.type="button";c.onclick=function(){copy(t+" "+url)};b.appendChild(c);w.appendChild(b);return w;
+}
+function copy(t){
+  function old(){var a=el("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();toast(ok?"Copied. Paste it anywhere":"Couldn't copy the link",!ok)}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast("Copied. Paste it anywhere")},old);else old();
+}
+function afterVote(id){
+  var b=$("afterBox");b.innerHTML="";b.appendChild(resHead(id,"Vote locked",nm(id)));
+  var g=gapText(id);b.appendChild(el("p","rs-t",g?"#"+RANK[id].rank+" after day "+S.revealed+". "+g+".":"No votes on the board yet. Yours could put it there."));
+  b.appendChild(shareRow(id,"Get more votes for "+nm(id)));closeBtn(b);modal("after",true);
+}
+function closeBtn(b){var c=el("button","btn ghost","Close");c.type="button";c.onclick=function(){modal("after",false)};b.appendChild(c)}
+function resHead(id,k,t){var h=el("div","rs-h");h.appendChild(flagEl(id,"lg"));var d=el("div");d.appendChild(el("div","k",k));d.appendChild(el("div","nm",t));h.appendChild(d);return h}
+
+/* what happened to the country you last voted for */
+function fillResult(b,m,inBox){
+  var id=m.id,v=rivals(id),r=v.r,n=nm(id),p=r.prev,t,x="";
+  if(!p)t=n+" is in at #"+r.rank;else if(r.rank<p)t=n+" climbed to #"+r.rank;else if(r.rank>p)t=n+" dropped to #"+r.rank;else t=n+" stays at #"+r.rank;
+  var by=p?S.standings.filter(function(o){return o.rank<r.rank&&(!o.prev||o.prev>p)}).map(function(o){return o.id}):[];
+  var over=p?S.standings.filter(function(o){return o.rank>r.rank&&o.prev&&o.prev<p}).map(function(o){return o.id}):[];
+  if(by.length)x=names(by)+" passed it. ";else if(over.length)x="It passed "+names(over)+". ";
+  var g=gapText(id);if(g)x+=g+". ";
+  if(chasing(v)&&v.dn&&v.gd<=3)x+=nm(v.dn.id)+(v.gd?" is "+plural(v.gd,"vote")+" back.":" is level too.");
+  b.innerHTML="";b.appendChild(resHead(id,"You voted for this on day "+m.day,t));b.appendChild(el("p","rs-t",x.trim()));
+  if(S.open&&!S.you.vote){var a=el("div","rs-a"),k=el("button","btn","Vote "+n+" again");k.type="button";
+    k.onclick=function(){modal("after",false);sel.vote=id;switchTab("vote");renderVote();$("voteBtn").onclick()};a.appendChild(k);b.appendChild(a)}
+  if(!S.over)b.appendChild(shareRow(id,"Get help for "+n));if(inBox)closeBtn(b);
+}
+function renderResult(){
+  var m=S.you.last,ok=m&&RANK[m.id]&&!S.you.vote;show("result",ok);if(!ok)return;fillResult($("result"),m);
+  var k="fci_result",seen=null;try{seen=localStorage.getItem(k)}catch(e){return}
+  if(seen===String(S.revealed)||document.querySelector(".modal.on"))return;
+  try{localStorage.setItem(k,String(S.revealed))}catch(e){return}
+  fillResult($("afterBox"),m,true);modal("after",true);
+}
+
+/* neighbours in the table with the smallest gap for their size */
+function renderFights(){
+  var a=S.standings,c=[],used={},out=[],b=$("fights");b.innerHTML="";
+  for(var i=0;i+1<a.length;i++){var g=a[i].total-a[i+1].total;if(g/a[i].total<=.5)c.push({a:a[i],b:a[i+1],g:g,s:g/a[i].total})}
+  c.sort(function(x,y){return (y.a.total>1)-(x.a.total>1)||x.s-y.s||x.a.rank-y.a.rank});
+  c.forEach(function(p){if(out.length<4&&!used[p.a.id]&&!used[p.b.id]){used[p.a.id]=used[p.b.id]=1;out.push(p)}});
+  out.sort(function(x,y){return x.a.rank-y.a.rank});show("fightCard",out.length&&!S.over);$("fightNote").textContent="after day "+S.revealed;
+  out.forEach(function(p){
+    var f=el("div","ft"),d=el("div","sd");
+    function side(o,cl){var k=el("button",cl);k.type="button";k.appendChild(flagEl(o.id));k.appendChild(el("span",null,nm(o.id)));k.onclick=function(){mapPick(o.id);box.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"})};return k}
+    d.appendChild(side(p.a,"a"));d.appendChild(el("div","sc num",p.a.total+" – "+p.b.total));d.appendChild(side(p.b,"b"));f.appendChild(d);
+    var t=el("div","tug"),n=el("i");n.style.width=(p.a.total/(p.a.total+p.b.total)*100)+"%";t.appendChild(n);f.appendChild(t);
+    f.appendChild(el("div","g","Fight for #"+p.a.rank+" · "+(p.g?nm(p.b.id)+" is "+plural(p.g,"vote")+" behind":"level on votes")));b.appendChild(f)});
+}
+
 /* reasons */
 function loadReasons(){return api("/api/reasons").then(renderReasons).catch(function(){})}
 function renderReasons(d){
@@ -928,7 +1032,7 @@ $("voteBtn").onclick=function(){
   if(!sel.vote)return;$("cfTitle").textContent="Vote for "+nm(sel.vote)+"?";$("cfYes").textContent="Yes, vote for "+nm(sel.vote);$("cfYes").disabled=false;modal("confirm",true)};
 $("cfNo").onclick=function(){modal("confirm",false)};
 $("cfYes").onclick=function(){var b=this;if(!sel.vote||b.disabled)return;b.disabled=true;
-  api("/api/vote","POST",{id:sel.vote,reason:$("reason").value}).then(function(d){var mine=sel.vote;sel.vote=null;$("reason").value="";$("rc").textContent="0";modal("confirm",false);apply(d);toast("Vote locked");panelId=null;$("cpanel").style.display="none";box.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});celebrate(mine)})
+  api("/api/vote","POST",{id:sel.vote,reason:$("reason").value}).then(function(d){var mine=sel.vote;sel.vote=null;$("reason").value="";$("rc").textContent="0";modal("confirm",false);apply(d);toast("Vote locked");panelId=null;$("cpanel").style.display="none";box.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});celebrate(mine);setTimeout(function(){if(!document.querySelector(".modal.on"))afterVote(mine)},calm?300:2600)})
   .catch(function(e){modal("confirm",false);toast(e.message,true);load()})};
 $("guessBtn").onclick=function(){var b=this;if(!sel.guess)return;b.disabled=true;
   api("/api/guess","POST",{id:sel.guess}).then(function(d){sel.guess=null;apply(d);toast("Guess locked")}).catch(function(e){toast(e.message,true);b.disabled=false})};
