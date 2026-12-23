@@ -5,12 +5,15 @@
 // are updated. After day 20 the top 100 are locked in for Act 2.
 //
 // GET    /api/state            game state for this visitor
-// POST   /api/vote   {id, reason}   today's vote (changeable until the reveal)
-// DELETE /api/vote             withdraw today's vote
-// POST   /api/guess  {id}      guess today's most-voted country (locked once made)
-// POST   /api/boost  {id}      one boost a day
+// POST   /api/vote   {id, reason}   today's vote. Final: it can't be changed or withdrawn
+// POST   /api/guess  {id}      guess today's most-voted country (also final)
+// GET    /api/origins?id=      which countries voted for a country (revealed days only)
 // GET    /api/reasons          reasons from recent reveals, ranked by hearts
 // POST   /api/heart  {rid}     heart / un-heart a reason
+// GET    /api/chat             latest chat messages
+// POST   /api/chat   {name, text}
+// POST   /api/report {id}      report a chat message
+// GET    /api/admin, POST /api/admin/chat   admin only (x-admin-key)
 
 const COUNTRIES = [
   ["004","Afghanistan"],
@@ -197,7 +200,11 @@ const ACT1_DAYS = 20;
 const CUT = 100;
 const MAX_VOTERS_PER_IP = 5;   // per day
 const REASON_MAX = 140;
-const BOOST_MIN = 3;           // most-boosted country needs at least this many boosts to double its day
+const CHAT_MAX = 200;          // characters per message
+const CHAT_GAP = 5000;         // ms between messages from one person
+const CHAT_IP_MAX = 30;        // messages per connection per 10 minutes
+const REPORTS_TO_HIDE = 3;     // reports from different connections that hide a message
+const BAD = new Set(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("WyIyZzFjIiwiYWNyb3RvbW9waGlsaWEiLCJhbmFsIiwiYW5pbGluZ3VzIiwiYW51cyIsImFwZXNoaXQiLCJhcnNlaG9sZSIsImFzcyIsImFzc2hvbGUiLCJhc3NtdW5jaCIsImF1dG9lcm90aWMiLCJiYWJlbGFuZCIsImJhbmdicm9zIiwiYmFuZ2J1cyIsImJhcmViYWNrIiwiYmFyZW5ha2VkIiwiYmFzdGFyZG8iLCJiYXN0aW5hZG8iLCJiYnciLCJiZHNtIiwiYmVhbmVyIiwiYmVhbmVycyIsImJlYXN0aWFsaXR5IiwiYmVzdGlhbGl0eSIsImJpbWJvcyIsImJpcmRsb2NrIiwiYml0Y2giLCJiaXRjaGVzIiwiYmxvd2pvYiIsImJsdW1wa2luIiwiYm9sbG9ja3MiLCJib25kYWdlIiwiYm9uZXIiLCJidWtrYWtlIiwiYnVsbGR5a2UiLCJidWxsc2hpdCIsImJ1bmdob2xlIiwiYnVzdHkiLCJidXR0Y2hlZWtzIiwiYnV0dGhvbGUiLCJjYW1naXJsIiwiY2Ftc2x1dCIsImNhbXdob3JlIiwiY2FycGV0bXVuY2hlciIsImNpYWxpcyIsImNpcmNsZWplcmsiLCJjbGl0IiwiY2xpdG9yaXMiLCJjbHVzdGVyZnVjayIsImNvY2siLCJjb2NrcyIsImNvcHJvbGFnbmlhIiwiY29wcm9waGlsaWEiLCJjb3JuaG9sZSIsImNvb24iLCJjb29ucyIsImNyZWFtcGllIiwiY3VtIiwiY3VtbWluZyIsImN1bXNob3QiLCJjdW1zaG90cyIsImN1bm5pbGluZ3VzIiwiY3VudCIsImRhcmtpZSIsImRhdGVyYXBlIiwiZGVlcHRocm9hdCIsImRlbmRyb3BoaWxpYSIsImRpY2siLCJkaWxkbyIsImRpbmdsZWJlcnJ5IiwiZGluZ2xlYmVycmllcyIsImRvZ2dpZXN0eWxlIiwiZG9nZ3lzdHlsZSIsImRvbGNldHQiLCJkb21pbmF0cml4IiwiZG9tbWVzIiwiZHZkYSIsImVqYWN1bGF0aW9uIiwiZXJvdGljIiwiZXJvdGlzbSIsImV1bnVjaCIsImZhZyIsImZhZ2dvdCIsImZlY2FsIiwiZmVsY2giLCJmZWxsYXRpbyIsImZlbHRjaCIsImZlbWRvbSIsImZpZ2dpbmciLCJmaW5nZXJiYW5nIiwiZmluZ2VyaW5nIiwiZmlzdGluZyIsImZvb3Rqb2IiLCJmcm90dGluZyIsImZ1Y2siLCJmdWNraW4iLCJmdWNraW5nIiwiZnVja3RhcmRzIiwiZnVkZ2VwYWNrZXIiLCJmdXRhbmFyaSIsImdhbmdiYW5nIiwiZ2VuaXRhbHMiLCJnb2F0Y3giLCJnb2F0c2UiLCJnb2trdW4iLCJnb29kcG9vcCIsImdvcmVnYXNtIiwiZ3JvcGUiLCJnLXNwb3QiLCJndXJvIiwiaGFuZGpvYiIsImhhcmRjb3JlIiwiaGVudGFpIiwiaG9tb2Vyb3RpYyIsImhvbmtleSIsImhvb2tlciIsImhvcm55IiwiaHVtcGluZyIsImludGVyY291cnNlIiwiamFpbGJhaXQiLCJqaWdhYm9vIiwiamlnZ2Fib28iLCJqaWdnZXJib28iLCJqaXp6IiwianVnZ3MiLCJraWtlIiwia2luYmFrdSIsImtpbmtzdGVyIiwia25vYmJpbmciLCJsaXZlc2V4IiwibG9saXRhIiwibG92ZW1ha2luZyIsIm1hc3R1cmJhdGUiLCJtYXN0dXJiYXRpbmciLCJtYXN0dXJiYXRpb24iLCJtaWxmIiwibW9uZyIsIm1vdGhlcmZ1Y2tlciIsIm11ZmZkaXZpbmciLCJuYW1ibGEiLCJuYXdhc2hpIiwibmVncm8iLCJuZW9uYXppIiwibmlnZ2EiLCJuaWdnZXIiLCJuaW1waG9tYW5pYSIsIm5pcHBsZSIsIm5pcHBsZXMiLCJuc2Z3IiwibnV0dGVuIiwibnltcGhvIiwibnltcGhvbWFuaWEiLCJvY3RvcHVzc3kiLCJvbW9yYXNoaSIsIm9yZ2FzbSIsIm9yZ3kiLCJwYWVkb3BoaWxlIiwicGFraSIsInBhbnRpZXMiLCJwYW50eSIsInBlZG9iZWFyIiwicGVkb3BoaWxlIiwicGVnZ2luZyIsInBlbmlzIiwicGlrZXkiLCJwaXNzaW5nIiwicGlzc3BpZyIsInBsYXlib3kiLCJwb255cGxheSIsInBvb2YiLCJwb29uIiwicG9vbnRhbmciLCJwdW5hbnkiLCJwb29wY2h1dGUiLCJwb3JuIiwicG9ybm8iLCJwb3Jub2dyYXBoeSIsInB0aGMiLCJwdWJlcyIsInB1c3N5IiwicXVlYWYiLCJxdWVlZiIsInF1aW0iLCJyYWdoZWFkIiwicmFwZSIsInJhcGluZyIsInJhcGlzdCIsInJlY3R1bSIsInJpbWpvYiIsInJpbW1pbmciLCJzYWRpc20iLCJzYW50b3J1bSIsInNjYXQiLCJzY2hsb25nIiwic2Npc3NvcmluZyIsInNlbWVuIiwic2V4Y2FtIiwic2V4byIsInNleHVhbCIsInNleHVhbGx5Iiwic2V4dWFsaXR5Iiwic2hlbWFsZSIsInNoaWJhcmkiLCJzaGl0Iiwic2hpdGJsaW1wIiwic2hpdHR5Iiwic2hvdGEiLCJzaHJpbXBpbmciLCJza2VldCIsInNsYW50ZXllIiwic2x1dCIsInMmbSIsInNtdXQiLCJzbm93YmFsbGluZyIsInNvZG9taXplIiwic29kb215Iiwic3Bhc3RpYyIsInNwaWMiLCJzcG9vZ2UiLCJzcHVuayIsInN0cmFwb24iLCJzdHJhcHBhZG8iLCJzd2luZ2VyIiwidGhyZWVzb21lIiwidGhyb2F0aW5nIiwidGh1bWJ6aWxsYSIsInRpdCIsInRpdHMiLCJ0aXR0aWVzIiwidGl0dHkiLCJ0b3BsZXNzIiwidG93ZWxoZWFkIiwidHJhbm55IiwidHJpYmFkaXNtIiwidHViZ2lybCIsInR1c2h5IiwidHdhdCIsInR3aW5rIiwidHdpbmtpZSIsInVuZHJlc3NpbmciLCJ1cHNraXJ0IiwidXJvcGhpbGlhIiwidmFnaW5hIiwidmlhZ3JhIiwidmlicmF0b3IiLCJ2b3JhcmVwaGlsaWEiLCJ2b3lldXIiLCJ2b3lldXJ3ZWIiLCJ2b3l1ZXIiLCJ2dWx2YSIsIndhbmsiLCJ3ZXRiYWNrIiwid2hvcmUiLCJ3b3JsZHNleCIsInlhb2kiLCJ5aWZmeSIsInpvb3BoaWxpYSIsImFhbmQiLCJhYW5kdSIsImJhbGF0a2FyIiwiYmFsYXRrYXJpIiwiYmhhZHZhIiwiYmhhZHZlIiwiYmhhbmR2ZSIsImJoYW5naSIsImJob3NhZCIsImJvb2JlIiwiY2hha2tlIiwiY2hpbmFhbCIsImNoaW5raSIsImNob2QiLCJjaG9kdSIsImNob29jaGUiLCJjaG9vY2hpIiwiY2hvb3BlIiwiY2hvb3QiLCJjaG9vdGlhIiwiY2hvb3RpeWEiLCJjaHVjaGUiLCJjaHVjaGkiLCJjaHVkYWFwIiwiY2h1ZGUiLCJjaHV0IiwiY2h1dGFkIiwiY2h1dGFkZCIsImNodXRhbiIsImNodXRpYSIsImNodXRpeWEiLCJnYWFuZCIsImdhYW5kZmF0IiwiZ2FhbmRtYXN0aSIsImdhYW5kdWZhZCIsImdhbmRmYXR0dSIsImdhbmR1IiwiZ2FzaHRpIiwiZ2FzdGkiLCJnaGFzc2EiLCJnaGFzdGkiLCJndWNjaGkiLCJndWNjaHUiLCJoYXJhbWkiLCJoYXJhbXphZGUiLCJoYXdhcyIsImhpamRhIiwiaGlqcmEiLCJqaGFudCIsImpoYW50dSIsImthbWluZSIsImthbWluZXkiLCJrYW5qYXIiLCJrdXR0YSIsImt1dHRpeWEiLCJsb2RhIiwibG9kdSIsImx1bmQiLCJsdW5kdG9waSIsImx1bmR1cmUiLCJtYWFsIiwibWFkYXJjaG9kIiwibWFkaGF2Y2hvZCIsIm11dHRoIiwibXV0dGhhbCIsIm5hamF5YXoiLCJwYXRha2EiLCJwYXRha2hhIiwicmFhbmQiLCJyYW5kYWFwIiwicmFuZGkiLCJzYWFsYSIsInN1YXIiLCJ0YXR0ZSIsInRhdHRpIiwidGhhcmFrIiwidGhhcmtpIl0="), (c) => c.charCodeAt(0)))));
 
 function dayMs(env) { const v = parseInt(env.DAY_MS || "", 10); return v > 0 ? v : 86400000; }
 function dayNum(env) { return Math.max(1, Math.floor((Date.now() - EPOCH) / dayMs(env)) + 1); }
@@ -210,12 +217,17 @@ async function sha(s) {
   return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
+let schemaReady = false;
 async function ensureSchema(db) {
+  if (schemaReady) return;
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS votes (voter TEXT, round INTEGER, cid TEXT, ip TEXT, vc TEXT, ts INTEGER, PRIMARY KEY (voter, round))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS guesses (voter TEXT, round INTEGER, cid TEXT, PRIMARY KEY (voter, round))`),
-    db.prepare(`CREATE TABLE IF NOT EXISTS boosts (voter TEXT, round INTEGER, cid TEXT, PRIMARY KEY (voter, round))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS origins (round INTEGER, cid TEXT, vc TEXT, n INTEGER, PRIMARY KEY (round, cid, vc))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS chat (id INTEGER PRIMARY KEY AUTOINCREMENT, voter TEXT, iph TEXT, name TEXT, vc TEXT, text TEXT, ts INTEGER, hidden INTEGER DEFAULT 0)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS reports (mid INTEGER, iph TEXT, PRIMARY KEY (mid, iph))`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS blocks (k TEXT PRIMARY KEY)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS daily (round INTEGER, cid TEXT, votes INTEGER, raw INTEGER, PRIMARY KEY (round, cid))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS reveals (round INTEGER PRIMARY KEY, ranks TEXT, daytop TEXT, boosted TEXT, boosts INTEGER, total INTEGER, entered TEXT, dropped TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS streaks (voter TEXT PRIMARY KEY, streak INTEGER, best INTEGER, last_round INTEGER)`),
@@ -225,12 +237,23 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS i_votes_round ON votes (round)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS i_votes_cid ON votes (cid)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS i_reasons_round ON reasons (round)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS i_origins_cid ON origins (cid)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS i_chat_voter ON chat (voter, ts)`),
+    db.prepare(`CREATE INDEX IF NOT EXISTS i_chat_iph ON chat (iph, ts)`),
   ]);
+  schemaReady = true;
 }
+const ORIGINS_SQL = `INSERT OR REPLACE INTO origins (round, cid, vc, n) SELECT round, cid, COALESCE(vc, '??'), COUNT(*) FROM votes WHERE `;
 async function migrate(db) {
-  if (await getMeta(db, "mig_vc") === "1") return;
+  if (await getMeta(db, "mig7") === "1") return;
   try { await db.prepare(`ALTER TABLE votes ADD COLUMN vc TEXT`).run(); } catch (e) { /* already there */ }
-  await setMeta(db, "mig_vc", "1");
+  // build voter-country counts for days that were revealed before this version
+  const done = await revealedUpTo(db);
+  await db.batch([
+    db.prepare(`DELETE FROM origins`),
+    db.prepare(ORIGINS_SQL + `round<=? GROUP BY round, cid, COALESCE(vc, '??')`).bind(done),
+    db.prepare(`INSERT INTO meta (k,v) VALUES ('mig7','1') ON CONFLICT(k) DO UPDATE SET v='1'`),
+  ]);
 }
 async function getMeta(db, k) { const r = await db.prepare(`SELECT v FROM meta WHERE k=?`).bind(k).first(); return r ? r.v : null; }
 async function setMeta(db, k, v) { await db.prepare(`INSERT INTO meta (k,v) VALUES (?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, String(v)).run(); }
@@ -259,27 +282,19 @@ async function resolve(db, env) {
       const raw = {}; let total = 0;
       (vt.results || []).forEach((x) => { if (NAME[x.cid]) { raw[x.cid] = x.c; total += x.c; } });
 
-      const bt = await db.prepare(`SELECT cid, COUNT(*) AS c FROM boosts WHERE round=? GROUP BY cid ORDER BY c DESC`).bind(r).all();
-      const bRows = (bt.results || []).filter((x) => NAME[x.cid]);
-      let boosted = null, boosts = 0;
-      if (bRows.length && bRows[0].c >= BOOST_MIN && !(bRows[1] && bRows[1].c === bRows[0].c)) { boosted = bRows[0].cid; boosts = bRows[0].c; }
-      else if (bRows.length) { boosts = bRows[0].c; }
-
-      const eff = {};
-      Object.keys(raw).forEach((cid) => { eff[cid] = raw[cid] * (cid === boosted ? 2 : 1); });
-
       const stmts = [];
       Object.keys(raw).forEach((cid) => {
-        stmts.push(db.prepare(`INSERT OR REPLACE INTO daily (round, cid, votes, raw) VALUES (?,?,?,?)`).bind(r, cid, eff[cid], raw[cid]));
+        stmts.push(db.prepare(`INSERT OR REPLACE INTO daily (round, cid, votes, raw) VALUES (?,?,?,?)`).bind(r, cid, raw[cid], raw[cid]));
       });
-      if (stmts.length) await db.batch(stmts);
+      stmts.push(db.prepare(ORIGINS_SQL + `round=? GROUP BY round, cid, COALESCE(vc, '??')`).bind(r));
+      await db.batch(stmts);
 
       // running totals after this day
-      const tt = await db.prepare(`SELECT cid, SUM(votes) AS t FROM daily WHERE round<=? GROUP BY cid`).bind(r).all();
+      const tt = await db.prepare(`SELECT cid, SUM(raw) AS t FROM daily WHERE round<=? GROUP BY cid`).bind(r).all();
       const tot = {};
       (tt.results || []).forEach((x) => { if (NAME[x.cid] && x.t > 0) tot[x.cid] = x.t; });
 
-      let ranked = Object.keys(tot).sort((a, b) => tot[b] - tot[a] || (eff[b] || 0) - (eff[a] || 0) || hash32(r + ":" + a) - hash32(r + ":" + b));
+      let ranked = Object.keys(tot).sort((a, b) => tot[b] - tot[a] || (raw[b] || 0) - (raw[a] || 0) || hash32(r + ":" + a) - hash32(r + ":" + b));
       // final day: if fewer than 100 countries have votes, draw the rest at random
       if (r === ACT1_DAYS && ranked.length < CUT) {
         const have = new Set(ranked);
@@ -295,12 +310,12 @@ async function resolve(db, env) {
       const dropped = Object.keys(prev).filter((cid) => prev[cid] <= CUT && !(ranks[cid] && ranks[cid] <= CUT));
 
       const daytop = Object.keys(raw).sort((a, b) => raw[b] - raw[a] || hash32(r + "t" + a) - hash32(r + "t" + b))
-        .slice(0, 5).map((cid) => ({ id: cid, v: raw[cid], x2: cid === boosted }));
+        .slice(0, 5).map((cid) => ({ id: cid, v: raw[cid] }));
       const maxRaw = daytop.length ? daytop[0].v : 0;
       const tops = new Set(Object.keys(raw).filter((cid) => raw[cid] === maxRaw && maxRaw > 0));
 
       const s2 = [db.prepare(`INSERT OR REPLACE INTO reveals (round, ranks, daytop, boosted, boosts, total, entered, dropped) VALUES (?,?,?,?,?,?,?,?)`)
-        .bind(r, JSON.stringify(ranks), JSON.stringify(daytop), boosted, boosts, total, JSON.stringify(entered), JSON.stringify(dropped))];
+        .bind(r, JSON.stringify(ranks), JSON.stringify(daytop), null, 0, total, JSON.stringify(entered), JSON.stringify(dropped))];
 
       const gs = await db.prepare(`SELECT g.voter, g.cid, s.streak, s.best, s.last_round FROM guesses g LEFT JOIN streaks s ON s.voter=g.voter WHERE g.round=?`).bind(r).all();
       for (const g of gs.results || []) {
@@ -330,32 +345,35 @@ async function state(db, env, voter) {
     const rv = await db.prepare(`SELECT * FROM reveals WHERE round=?`).bind(done).first();
     const pv = done > 1 ? await db.prepare(`SELECT ranks FROM reveals WHERE round=?`).bind(done - 1).first() : null;
     const ranks = JSON.parse((rv && rv.ranks) || "{}"), prev = pv ? JSON.parse(pv.ranks || "{}") : {};
-    const tt = await db.prepare(`SELECT cid, SUM(votes) AS t FROM daily GROUP BY cid`).all();
+    const tt = await db.prepare(`SELECT cid, SUM(raw) AS t FROM daily GROUP BY cid`).all();
     const tot = {}; (tt.results || []).forEach((x) => { tot[x.cid] = x.t; });
     standings = Object.keys(ranks).map((cid) => ({ id: cid, rank: ranks[cid], prev: prev[cid] || null, total: tot[cid] || 0 }))
       .sort((a, b) => a.rank - b.rank);
-    if (rv) last = { day: rv.round, daytop: JSON.parse(rv.daytop || "[]"), boosted: rv.boosted, boosts: rv.boosts, total: rv.total,
+    if (rv) last = { day: rv.round, daytop: JSON.parse(rv.daytop || "[]").map((t) => ({ id: t.id, v: t.v })), total: rv.total,
       entered: JSON.parse(rv.entered || "[]"), dropped: JSON.parse(rv.dropped || "[]") };
+    if (last) {
+      // "most from" line under each country in the last reveal
+      const of = await db.prepare(`SELECT cid, vc, n FROM origins WHERE round=? AND vc<>'??' ORDER BY n DESC`).bind(done).all();
+      last.daytop.forEach((t) => { t.from = (of.results || []).filter((x) => x.cid === t.id).slice(0, 3).map((x) => ({ vc: x.vc, n: x.n })); });
+    }
   }
-  const allVotes = ((await db.prepare(`SELECT SUM(votes) AS t FROM daily`).first()) || {}).t || 0;
-  const totalVotes = ((await db.prepare(`SELECT COUNT(*) AS c FROM votes`).first()) || {}).c || 0;
-  const online = ((await db.prepare(`SELECT COUNT(*) AS c FROM presence WHERE ts > ?`).bind(Date.now() - 45000).first()) || {}).c || 0;
+  const allVotes = ((await db.prepare(`SELECT SUM(raw) AS t FROM daily`).first()) || {}).t || 0;
+  const online = ((await db.prepare(`SELECT COUNT(*) AS c FROM presence WHERE ts > ?`).bind(Date.now() - 75000).first()) || {}).c || 0;
   let activeNations = [];
   if (done > 0) {
-    const an = await db.prepare(`SELECT vc, COUNT(*) AS c FROM votes WHERE round<=? AND vc IS NOT NULL GROUP BY vc ORDER BY c DESC LIMIT 5`).bind(done).all();
+    const an = await db.prepare(`SELECT vc, SUM(n) AS c FROM origins WHERE vc<>'??' GROUP BY vc ORDER BY c DESC LIMIT 5`).all();
     activeNations = (an.results || []).map((x) => ({ vc: x.vc, n: x.c }));
   }
   const tv = open ? await db.prepare(`SELECT COUNT(*) AS c FROM votes WHERE round=?`).bind(round).first() : null;
-  const tb = open ? await db.prepare(`SELECT COUNT(*) AS c FROM boosts WHERE round=?`).bind(round).first() : null;
+  const totalVotes = allVotes + (tv ? tv.c : 0);
 
-  const you = { vote: null, reason: "", guess: null, boost: null, streak: 0, best: 0, lastGuess: null, lastGuessRight: false };
+  const you = { vote: null, reason: "", guess: null, streak: 0, best: 0, lastGuess: null, lastGuessRight: false };
   if (voter) {
     if (open) {
       const v = await db.prepare(`SELECT cid FROM votes WHERE voter=? AND round=?`).bind(voter, round).first();
       const rs = await db.prepare(`SELECT text FROM reasons WHERE voter=? AND round=?`).bind(voter, round).first();
       const g = await db.prepare(`SELECT cid FROM guesses WHERE voter=? AND round=?`).bind(voter, round).first();
-      const b = await db.prepare(`SELECT cid FROM boosts WHERE voter=? AND round=?`).bind(voter, round).first();
-      you.vote = v ? v.cid : null; you.reason = rs ? rs.text : ""; you.guess = g ? g.cid : null; you.boost = b ? b.cid : null;
+      you.vote = v ? v.cid : null; you.reason = rs ? rs.text : ""; you.guess = g ? g.cid : null;
     }
     const s = await db.prepare(`SELECT streak, best, last_round FROM streaks WHERE voter=?`).bind(voter).first();
     you.streak = s && s.last_round === done ? s.streak : 0;
@@ -373,7 +391,7 @@ async function state(db, env, voter) {
     day: Math.max(1, Math.min(round, ACT1_DAYS)), days: ACT1_DAYS, cut: CUT, open, over, revealed: done,
     nextAt: open ? EPOCH + dayNum(env) * dayMs(env) : null, now: Date.now(),
     total: COUNTRIES.length, standings, last, allVotes, totalVotes, online, activeNations,
-    votesToday: tv ? tv.c : 0, boostsToday: tb ? tb.c : 0, you,
+    votesToday: tv ? tv.c : 0, you,
   };
 }
 
@@ -394,6 +412,25 @@ async function reasons(db, env, voter) {
 
 function cleanText(t) { return String(t || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, REASON_MAX); }
 
+// ---- chat ----
+function tidy(t, max) { return [...String(t || "").replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, (c) => c === "\u200d" ? c : " ").replace(/\p{M}{4,}/gu, "").replace(/\s+/g, " ").trim()].slice(0, max).join(""); }
+function hasLink(t) { return /https?:|www\.|[a-z0-9-]\.((com|net|org|io|dev|app|xyz|gg|ly|shop|fun|ru|tv|cc)\b|(co|in|me|to|link|site|online|info|live|club)\/)/i.test(t); }
+function hasBadWord(t) {
+  const plain = t.toLowerCase().normalize("NFKD").replace(/\p{Mn}/gu, "");
+  const leet = plain.replace(/0/g, "o").replace(/[1!|]/g, "i").replace(/3/g, "e").replace(/[4@]/g, "a").replace(/[5$]/g, "s").replace(/7/g, "t");
+  const isBad = (w) => BAD.has(w) || BAD.has(w.replace(/(.)\1+/gu, "$1")) || BAD.has(w.replace(/s$/, ""));
+  return [plain, leet].some((v) => {
+    const words = v.split(/[^\p{L}\p{M}]+/u).filter(Boolean);
+    let run = "";   // letters spaced out one by one
+    for (const w of [...words, "  "]) { if (w.length === 1) run += w; else { if (run.length > 2 && isBad(run)) return true; run = ""; } }
+    return words.some(isBad);
+  });
+}
+async function chatList(db, voter) {
+  const { results } = await db.prepare(`SELECT id, voter, name, vc, text, ts FROM chat WHERE hidden=0 ORDER BY id DESC LIMIT 60`).all();
+  return { now: Date.now(), items: (results || []).reverse().map((x) => ({ id: x.id, name: x.name, vc: x.vc, text: x.text, ts: x.ts, mine: !!voter && x.voter === voter })) };
+}
+
 export async function onRequest({ request, env }) {
   const db = env.DB;
   if (!db) return json({ error: "Database not connected (binding DB missing)" }, 500);
@@ -402,7 +439,10 @@ export async function onRequest({ request, env }) {
   const m = request.method;
   const voter = ((request.headers.get("x-voter-id") || "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 64)) || null;
   let body = {};
-  if (m === "POST") { try { body = await request.json(); } catch (e) {} }
+  if (m === "POST") { try { body = (await request.json()) || {}; } catch (e) {} }
+  const rawCountry = (request.headers.get("cf-ipcountry") || "").toUpperCase();
+  const vc = /^[A-Z]{2}$/.test(rawCountry) && rawCountry !== "XX" ? rawCountry : null;
+  const ipAddr = request.headers.get("cf-connecting-ip") || "local";
 
   try {
     await ensureSchema(db);
@@ -423,15 +463,64 @@ export async function onRequest({ request, env }) {
     if (path === "/api/reasons" && m === "GET") return json(await reasons(db, env, voter));
 
     if (path === "/api/origins" && m === "GET") {
-      const done = await revealedUpTo(db);
       const id = String(url.searchParams.get("id") || "");
-      if (!NAME[id] || done < 1) return json({ id, backers: [] });
-      const r = await db.prepare(`SELECT vc, COUNT(*) AS c FROM votes WHERE cid=? AND round<=? AND vc IS NOT NULL GROUP BY vc ORDER BY c DESC LIMIT 5`).bind(id, done).all();
-      return json({ id, backers: (r.results || []).map((x) => ({ vc: x.vc, n: x.c })) });
+      if (!NAME[id]) return json({ error: "Unknown country" }, 400);
+      const r = await db.prepare(`SELECT vc, SUM(n) AS c FROM origins WHERE cid=? GROUP BY vc ORDER BY c DESC`).bind(id).all();
+      const rows = r.results || [];
+      return json({ id, days: await revealedUpTo(db), total: rows.reduce((a, x) => a + x.c, 0),
+        unknown: rows.filter((x) => x.vc === "??").reduce((a, x) => a + x.c, 0),
+        backers: rows.filter((x) => x.vc !== "??").map((x) => ({ vc: x.vc, n: x.c })) });
+    }
+
+    if (path === "/api/chat" && m === "GET") return json(await chatList(db, voter));
+    if (path === "/api/chat" && m === "POST") {
+      const e = needVoter(); if (e) return e;
+      const text = tidy(body.text, CHAT_MAX), name = tidy(body.name, 20);
+      if (!text) return json({ error: "Write a message first" }, 400);
+      if (name.length < 2) return json({ error: "Add a name (at least 2 characters)" }, 400);
+      if (/admin|moderator|official|firstcountryin/i.test(name.replace(/[^a-z]/gi, ""))) return json({ error: "Pick a different name" }, 400);
+      if (hasLink(text) || hasLink(name)) return json({ error: "Links aren't allowed in chat" }, 400);
+      if (hasBadWord(text) || hasBadWord(name)) return json({ error: "Please keep it clean" }, 400);
+      const iph = await sha("chat:" + (env.ADMIN_KEY || "") + ":" + ipAddr), now = Date.now();
+      if (await db.prepare(`SELECT 1 FROM blocks WHERE k IN (?,?)`).bind("v:" + voter, "i:" + iph).first()) return json({ error: "You can't post in this chat" }, 403);
+      const prev = await db.prepare(`SELECT text, ts FROM chat WHERE voter=? ORDER BY ts DESC LIMIT 1`).bind(voter).first();
+      if (prev && now - prev.ts < CHAT_GAP) return json({ error: "Slow down a little" }, 429);
+      if (prev && prev.text === text && now - prev.ts < 600000) return json({ error: "You just said that" }, 429);
+      const n = await db.prepare(`SELECT COUNT(*) AS c FROM chat WHERE iph=? AND ts>?`).bind(iph, now - 600000).first();
+      if (n && n.c >= CHAT_IP_MAX) return json({ error: "Too many messages. Try again in a few minutes" }, 429);
+      await db.prepare(`INSERT INTO chat (voter, iph, name, vc, text, ts) VALUES (?,?,?,?,?,?)`).bind(voter, iph, name, vc, text, now).run();
+      return json(await chatList(db, voter));
+    }
+    if (path === "/api/report" && m === "POST") {
+      const e = needVoter(); if (e) return e;
+      const id = parseInt(body.id, 10) || 0;
+      if (!(await db.prepare(`SELECT 1 FROM chat WHERE id=?`).bind(id).first())) return json({ error: "Not found" }, 404);
+      const iph = await sha("chat:" + (env.ADMIN_KEY || "") + ":" + ipAddr);
+      await db.prepare(`INSERT OR IGNORE INTO reports (mid, iph) VALUES (?,?)`).bind(id, iph).run();
+      // hide once at exactly the threshold, so a message the admin restores stays up
+      await db.prepare(`UPDATE chat SET hidden=1 WHERE id=? AND hidden=0 AND (SELECT COUNT(*) FROM reports WHERE mid=?)=?`).bind(id, id, REPORTS_TO_HIDE).run();
+      return json({ ok: true });
+    }
+
+    if (path === "/api/admin/chat" && m === "POST") {
+      if (!env.ADMIN_KEY || request.headers.get("x-admin-key") !== env.ADMIN_KEY) return json({ error: "Wrong key" }, 401);
+      const id = parseInt(body.id, 10) || 0;
+      const row = await db.prepare(`SELECT voter, iph FROM chat WHERE id=?`).bind(id).first();
+      if (!row) return json({ error: "Not found" }, 404);
+      if (body.action === "hide") await db.prepare(`UPDATE chat SET hidden=1 WHERE id=?`).bind(id).run();
+      else if (body.action === "restore") await db.batch([
+        db.prepare(`UPDATE chat SET hidden=0 WHERE id=?`).bind(id),
+        db.prepare(`DELETE FROM reports WHERE mid=?`).bind(id)]);
+      else if (body.action === "block") await db.batch([
+        db.prepare(`INSERT OR IGNORE INTO blocks (k) VALUES (?)`).bind("v:" + row.voter),
+        db.prepare(`INSERT OR IGNORE INTO blocks (k) VALUES (?)`).bind("i:" + row.iph),
+        db.prepare(`UPDATE chat SET hidden=1 WHERE voter=? OR iph=?`).bind(row.voter, row.iph)]);
+      else return json({ error: "Unknown action" }, 400);
+      return json({ ok: true });
     }
 
     if (path === "/api/admin" && m === "GET") {
-      const key = request.headers.get("x-admin-key") || url.searchParams.get("key") || "";
+      const key = request.headers.get("x-admin-key") || "";
       if (!env.ADMIN_KEY) return json({ error: "Admin not set up (ADMIN_KEY missing)" }, 503);
       if (key !== env.ADMIN_KEY) return json({ error: "Wrong key" }, 401);
       const live = await db.prepare(`SELECT cid, COUNT(*) AS c FROM votes WHERE round=? GROUP BY cid ORDER BY c DESC`).bind(round).all();
@@ -440,57 +529,36 @@ export async function onRequest({ request, env }) {
       const guessTally = (go.results || []).filter((x) => NAME[x.cid]).map((x) => ({ id: x.cid, v: x.c }));
       const orig = await db.prepare(`SELECT vc, COUNT(*) AS c FROM votes WHERE round=? AND vc IS NOT NULL GROUP BY vc ORDER BY c DESC LIMIT 10`).bind(round).all();
       const todayOrigins = (orig.results || []).map((x) => ({ vc: x.vc, n: x.c }));
-      const bo = await db.prepare(`SELECT cid, COUNT(*) AS c FROM boosts WHERE round=? GROUP BY cid ORDER BY c DESC LIMIT 5`).bind(round).all();
-      const boostTally = (bo.results || []).filter((x) => NAME[x.cid]).map((x) => ({ id: x.cid, v: x.c }));
+      const ch = await db.prepare(`SELECT c.id, c.name, c.vc, c.text, c.ts, c.hidden, (SELECT COUNT(*) FROM reports r WHERE r.mid=c.id) AS reports FROM chat c ORDER BY c.id DESC LIMIT 60`).all();
       const st = await state(db, env, null);
-      return json({ day: st.day, days: ACT1_DAYS, open: open, votesToday: st.votesToday, boostsToday: st.boostsToday,
-        liveTally, guessTally, boostTally, todayOrigins, standings: st.standings });
+      return json({ day: st.day, days: ACT1_DAYS, open: open, votesToday: st.votesToday,
+        liveTally, guessTally, todayOrigins, chat: ch.results || [], standings: st.standings });
     }
 
     if (path === "/api/vote" && m === "POST") {
       const e = needVoter() || closed(); if (e) return e;
       const id = String(body.id || "");
       if (!NAME[id]) return json({ error: "Unknown country" }, 400);
-      const ip = await sha((request.headers.get("cf-connecting-ip") || "local") + ":" + round);
-      const vc = (request.headers.get("cf-ipcountry") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2) || null;
-      const already = await db.prepare(`SELECT 1 FROM votes WHERE voter=? AND round=?`).bind(voter, round).first();
-      if (!already) {
-        const n = await db.prepare(`SELECT COUNT(*) AS c FROM votes WHERE round=? AND ip=?`).bind(round, ip).first();
-        if (n && n.c >= MAX_VOTERS_PER_IP) return json({ error: "Too many votes from this network today" }, 429);
-      }
-      const stmts = [db.prepare(`INSERT INTO votes (voter, round, cid, ip, vc, ts) VALUES (?,?,?,?,?,?)
-        ON CONFLICT(voter, round) DO UPDATE SET cid=excluded.cid, vc=excluded.vc, ts=excluded.ts`).bind(voter, round, id, ip, vc, Date.now())];
+      const FINAL = "You've already voted today. Votes are final";
+      if (await db.prepare(`SELECT 1 FROM votes WHERE voter=? AND round=?`).bind(voter, round).first()) return json({ error: FINAL }, 409);
+      const ip = await sha(ipAddr + ":" + round);
+      const n = await db.prepare(`SELECT COUNT(*) AS c FROM votes WHERE round=? AND ip=?`).bind(round, ip).first();
+      if (n && n.c >= MAX_VOTERS_PER_IP) return json({ error: "Too many votes from this network today" }, 429);
+      // OR IGNORE + the (voter, round) key: a second vote can never replace the first
+      const ins = await db.prepare(`INSERT OR IGNORE INTO votes (voter, round, cid, ip, vc, ts) VALUES (?,?,?,?,?,?)`).bind(voter, round, id, ip, vc, Date.now()).run();
+      if (!ins.meta || !ins.meta.changes) return json({ error: FINAL }, 409);
       const text = cleanText(body.reason);
-      if (text) stmts.push(db.prepare(`INSERT INTO reasons (voter, round, cid, text, ts) VALUES (?,?,?,?,?)
-        ON CONFLICT(voter, round) DO UPDATE SET cid=excluded.cid, text=excluded.text, ts=excluded.ts`).bind(voter, round, id, text, Date.now()));
-      else stmts.push(db.prepare(`DELETE FROM reasons WHERE voter=? AND round=?`).bind(voter, round));
-      await db.batch(stmts);
+      if (text) await db.prepare(`INSERT OR IGNORE INTO reasons (voter, round, cid, text, ts) VALUES (?,?,?,?,?)`).bind(voter, round, id, text, Date.now()).run();
       return json(await state(db, env, voter));
     }
-    if (path === "/api/vote" && m === "DELETE") {
-      const e = needVoter() || closed(); if (e) return e;
-      await db.batch([
-        db.prepare(`DELETE FROM votes WHERE voter=? AND round=?`).bind(voter, round),
-        db.prepare(`DELETE FROM reasons WHERE voter=? AND round=?`).bind(voter, round),
-      ]);
-      return json(await state(db, env, voter));
-    }
+    if (path === "/api/vote") return json({ error: "Votes are final" }, 405);
     if (path === "/api/guess" && m === "POST") {
       const e = needVoter() || closed(); if (e) return e;
       const id = String(body.id || "");
       if (!NAME[id]) return json({ error: "Unknown country" }, 400);
       const g = await db.prepare(`SELECT 1 FROM guesses WHERE voter=? AND round=?`).bind(voter, round).first();
       if (g) return json({ error: "Your guess is already locked for today" }, 409);
-      await db.prepare(`INSERT INTO guesses (voter, round, cid) VALUES (?,?,?)`).bind(voter, round, id).run();
-      return json(await state(db, env, voter));
-    }
-    if (path === "/api/boost" && m === "POST") {
-      const e = needVoter() || closed(); if (e) return e;
-      const id = String(body.id || "");
-      if (!NAME[id]) return json({ error: "Unknown country" }, 400);
-      const b = await db.prepare(`SELECT 1 FROM boosts WHERE voter=? AND round=?`).bind(voter, round).first();
-      if (b) return json({ error: "You've used today's boost" }, 409);
-      await db.prepare(`INSERT INTO boosts (voter, round, cid) VALUES (?,?,?)`).bind(voter, round, id).run();
+      await db.prepare(`INSERT OR IGNORE INTO guesses (voter, round, cid) VALUES (?,?,?)`).bind(voter, round, id).run();
       return json(await state(db, env, voter));
     }
     if (path === "/api/heart" && m === "POST") {

@@ -61,7 +61,6 @@
     <div class="stats">
       <div class="st"><b class="num" id="sDay">–</b><span>day</span></div>
       <div class="st"><b class="num" id="sVotes">–</b><span>votes today</span></div>
-      <div class="st"><b class="num" id="sBoosts">–</b><span>boosts today</span></div>
     </div>
     <div class="grid">
       <div class="card">
@@ -77,8 +76,12 @@
         <div id="origins"></div>
       </div>
       <div class="card">
-        <h2>Today's guesses &amp; boosts</h2>
+        <h2>Today's guesses</h2>
         <div id="gb"></div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h2>Chat <small>newest first</small></h2>
+        <div id="chat"></div>
       </div>
     </div>
   </div>
@@ -107,7 +110,6 @@ function rows(box,items,render){box.innerHTML="";if(!items.length){box.appendChi
 function draw(d){
   $("sDay").textContent=d.day+"/"+d.days;
   $("sVotes").textContent=(d.votesToday||0).toLocaleString();
-  $("sBoosts").textContent=(d.boostsToday||0).toLocaleString();
   var lead=d.liveTally.length?d.liveTally[0].v:0;
   rows($("live"),d.liveTally.slice(0,15),function(it,i){var r=el("div","row");r.appendChild(el("span","rk","#"+(i+1)));r.appendChild(cflag(it.id));
     var n=el("span",(i===0?"lead":""),nm(it.id));r.appendChild(n);r.appendChild(el("span","v num",it.v));return r});
@@ -116,10 +118,14 @@ function draw(d){
     r.appendChild(el("span",null,nm(it.id)));r.appendChild(el("span","v num",it.total));return r});
   rows($("origins"),d.todayOrigins,function(it){var r=el("div","row");r.appendChild(iflag(it.vc));r.appendChild(el("span",null,iname(it.vc)));r.appendChild(el("span","v num",it.n));return r});
   var gb=$("gb");gb.innerHTML="";
-  gb.appendChild(el("div","muted","Guesses"));
   var g=el("div");d.guessTally.length?d.guessTally.slice(0,8).forEach(function(it){var r=el("div","row");r.appendChild(cflag(it.id));r.appendChild(el("span",null,nm(it.id)));r.appendChild(el("span","v num",it.v));g.appendChild(r)}):g.appendChild(el("div","row muted","None."));gb.appendChild(g);
-  gb.appendChild(el("div","muted","Boosts"));
-  var b=el("div");d.boostTally.length?d.boostTally.forEach(function(it){var r=el("div","row");r.appendChild(cflag(it.id));r.appendChild(el("span",null,nm(it.id)));r.appendChild(el("span","v num",it.v));b.appendChild(r)}):b.appendChild(el("div","row muted","None."));gb.appendChild(b);
+  rows($("chat"),d.chat||[],function(it){var r=el("div","row");if(it.hidden)r.style.opacity=.5;r.appendChild(iflag(it.vc));
+    var tx=el("div");tx.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere";tx.appendChild(el("b",null,it.name+": "));tx.appendChild(document.createTextNode(it.text));
+    if(it.hidden||it.reports)tx.appendChild(el("div","muted",[it.hidden?"hidden":"",it.reports?it.reports+(it.reports===1?" report":" reports"):""].filter(Boolean).join(" · ")));r.appendChild(tx);
+    function act(label,action,ask){var b=el("button","ghost",label);b.style.cssText="padding:5px 10px;font-size:12.5px";b.onclick=function(){
+      if(ask&&b.textContent===label){b.textContent="Sure?";return}
+      fetch("/api/admin/chat",{method:"POST",headers:{"x-admin-key":KEY,"content-type":"application/json"},body:JSON.stringify({id:it.id,action:action})}).then(poll)};r.appendChild(b)}
+    if(it.hidden)act("Restore","restore");else act("Delete","hide");act("Block person","block",true);return r});
   var t=new Date();$("refresh").textContent="updated "+t.toLocaleTimeString();
 }
 
