@@ -120,7 +120,7 @@ function draw(d){
   var gb=$("gb");gb.innerHTML="";
   var g=el("div");d.guessTally.length?d.guessTally.slice(0,8).forEach(function(it){var r=el("div","row");r.appendChild(cflag(it.id));r.appendChild(el("span",null,nm(it.id)));r.appendChild(el("span","v num",it.v));g.appendChild(r)}):g.appendChild(el("div","row muted","None."));gb.appendChild(g);
   rows($("chat"),d.chat||[],function(it){var r=el("div","row");if(it.hidden)r.style.opacity=.5;r.appendChild(iflag(it.vc));
-    var tx=el("div");tx.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere";tx.appendChild(el("b",null,it.name+": "));tx.appendChild(document.createTextNode(it.text));
+    var tx=el("div");tx.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere";tx.appendChild(el("b",null,it.name+": "));tx.appendChild(document.createTextNode(it.text));if(it.en&&it.en!==it.text)tx.appendChild(el("div","muted","English: "+it.en));
     if(it.hidden||it.reports)tx.appendChild(el("div","muted",[it.hidden?"hidden":"",it.reports?it.reports+(it.reports===1?" report":" reports"):""].filter(Boolean).join(" · ")));r.appendChild(tx);
     function act(label,action,ask){var b=el("button","ghost",label);b.style.cssText="padding:5px 10px;font-size:12.5px";b.onclick=function(){
       if(ask&&b.textContent===label){b.textContent="Sure?";return}
