@@ -474,13 +474,76 @@ footer button{min-height:44px}
 @media(min-width:901px){.tab[data-tab=chat]{display:none}}
 @media(max-width:900px){.race{display:block}.race>div{margin-bottom:40px}.zoom #zIn,.zoom #zOut{display:none}.win{order:3;position:relative;margin:-54px 0 12px auto;max-width:62%;min-height:44px}.win b{font-size:24px}.win span{font-size:14px}.zoom{margin:-50px 0 12px;width:max-content}
  .zoom+.tip+.win{align-self:flex-end}}
+
+/* ---- v14: world chat is a main feature ---- */
+.nav{display:flex;gap:4px;margin-left:auto;margin-right:18px}
+.nav button{position:relative;background:none;border:0;color:var(--dim);font-weight:600;font-size:17px;padding:10px 14px;min-height:44px;display:flex;align-items:center;gap:8px}
+.nav button:hover{color:var(--ink)}.nav svg{display:none;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav .bdg{display:none;background:var(--in);color:#1d1405;border-radius:20px;font-size:13px;line-height:20px;min-width:20px;padding:0 6px;text-align:center}.nav .bdg.on{display:block}
+.sup{display:none;align-items:center;min-height:40px;padding:0 16px;border-radius:4px;background:var(--in);color:#1d1405;font-weight:600;font-size:16px;text-decoration:none}.sup:hover{filter:brightness(1.07)}
+.chatsec{position:relative;z-index:1;max-width:1180px;margin:34px auto 0;padding:0 20px;display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start;scroll-margin-top:12px}
+.chatsec .card{background:#0c1820;border:1px solid var(--line2);border-radius:6px;padding:20px}
+.chatsec .side{display:grid;gap:20px}
+.chat h3{flex-wrap:wrap;margin-bottom:6px!important;font-size:32px!important}
+.msgs{height:470px;border-bottom:0;padding:12px 4px 4px 0;overscroll-behavior:contain}
+.msg{display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 10px;padding:7px 0;font-size:17px}
+.msg .av{width:34px;height:34px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px rgba(255,255,255,.18);margin-top:3px;background:var(--card2)}
+.msg .bub{justify-self:start;max-width:min(100%,560px);background:var(--card2);border-radius:4px 14px 14px 14px;padding:8px 13px 9px;min-width:0}
+.msg .who{font-size:15px;gap:8px}.msg .who b{color:var(--ink);font-weight:600}
+.msg.mine{grid-template-columns:minmax(0,1fr) 36px}.msg.mine .av{order:2}.msg.mine .bod{order:1;display:grid;justify-items:end}
+.msg.mine .bub{justify-self:end;background:#dce5e1;color:var(--pen);border-radius:14px 4px 14px 14px}.msg.mine .who,.msg.mine .who b{color:var(--pen2)}
+.msg .qt{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--in);padding:1px 0 1px 9px;margin:3px 0 6px;font-size:14px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg.mine .qt{border-color:var(--pen);color:var(--pen2)}
+.msg .so{font-size:13px;padding:3px 0 0;display:block}
+.msg .act{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;align-items:center}
+.msg .act button{background:none;border:1px solid transparent;border-radius:20px;color:var(--faint);font-size:14px;min-height:32px;padding:0 9px}
+.msg .act button:hover{color:var(--ink);border-color:var(--line2)}
+.msg .act .rx{border-color:var(--line2);color:var(--ink);font-size:15px}.msg .act .rx.on{border-color:var(--in);background:rgba(240,194,116,.16)}
+.pickr{display:flex;gap:2px;background:#050b11;border:1px solid var(--line2);border-radius:26px;padding:3px 6px;width:max-content;max-width:100%;margin-top:5px}
+.pickr button{background:none;border:0;font-size:24px;line-height:1;width:42px;height:42px;border-radius:50%;transition:transform .12s}.pickr button:hover{transform:scale(1.25)}
+.msg.flash .bub{animation:flash 1.2s}@keyframes flash{0%,50%{box-shadow:0 0 0 3px var(--in)}}
+.pop{position:fixed;z-index:60;pointer-events:none;font-size:30px;animation:fly .9s ease-out forwards}@keyframes fly{to{transform:translate(var(--x),-120px) scale(1.7) rotate(var(--r));opacity:0}}
+.poll{display:grid;gap:7px;margin-top:9px;min-width:min(330px,62vw)}
+.poll button{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;width:100%;min-height:46px;text-align:left;background:#0a141c;border:1px solid var(--line2);border-radius:4px;color:var(--ink);font-size:16px;font-weight:600;padding:8px 12px}
+.poll button:hover{border-color:var(--in)}.poll button.on{border:2px solid var(--in);padding:7px 11px}
+.poll button i{position:absolute;left:0;top:0;bottom:0;background:rgba(240,194,116,.24);transition:width .5s}
+.poll button>:not(i){position:relative}.poll .pc{margin-left:auto;font-weight:400;white-space:nowrap}.poll .flag{width:36px;height:27px}
+.poll+.pn{font-size:14px;color:var(--faint);margin-top:7px}.msg.mine .pn{color:var(--pen2)}
+.dq{font:400 25px/1.15 Anton,Impact,sans-serif;margin-bottom:4px}.side h3{font-size:16px!important;font-family:Barlow,system-ui,sans-serif!important;font-weight:600!important;color:var(--faint);margin-bottom:8px!important;letter-spacing:0!important}
+.lc{padding:11px 0;border-top:1px solid var(--line);font-size:16px;overflow-wrap:anywhere}.lc:first-child{border:0;padding-top:0}.lc .h{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--faint);margin-bottom:2px}.lc .h b{color:var(--dim);font-weight:600}
+#chatForm{display:block;margin-top:12px;border-top:1px solid var(--line2);padding-top:12px}
+.crow{display:grid;grid-template-columns:1fr auto;gap:8px}#chatForm .search{font-size:17px;min-height:48px}#chatForm .btn{min-height:48px;padding:0 24px}
+.quick{display:flex;gap:2px;align-items:center;margin-bottom:8px;overflow-x:auto;scrollbar-width:none}
+.quick button{flex:0 0 auto;background:none;border:0;font-size:23px;line-height:1;min-width:42px;height:42px;border-radius:4px}.quick button:hover{background:var(--card2)}
+.quick .mk{font-size:15px;font-weight:600;border:1px solid var(--line2);padding:0 13px;margin-left:auto;color:var(--ink)}.quick .mk.on{border-color:var(--in);color:var(--in)}
+.ctx{display:none;align-items:center;gap:10px;border-left:3px solid var(--in);padding:4px 0 4px 10px;margin-bottom:9px;font-size:15px;color:var(--dim)}.ctx span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ctx button{background:none;border:0;color:var(--ink);font-weight:600;min-height:36px;padding:0 8px}
+.mkp{display:none;gap:8px;margin-bottom:8px}.mkp.on{display:grid}
+.asn{font-size:15px;color:var(--faint);margin-top:9px}.asn button{background:none;border:0;color:var(--dim);text-decoration:underline;padding:6px 4px}
+#chatName{margin-bottom:8px}
+@media(max-width:900px){
+  .top{flex-wrap:wrap}
+  .nav{position:fixed;z-index:30;left:0;right:0;bottom:0;margin:0;background:#071017;border-top:1px solid var(--line2);display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:4px 0 calc(4px + env(safe-area-inset-bottom))}
+  .nav button{flex-direction:column;gap:2px;font-size:13px;padding:6px 2px;justify-content:center;min-height:52px}.nav svg{display:block}.nav .bdg{position:absolute;top:2px;left:calc(50% + 6px)}
+  .wrap{padding-bottom:110px}.toast{bottom:86px}
+  .chatsec{display:flex;flex-direction:column;align-items:stretch;padding:0 16px;margin-top:26px;gap:16px}.chatsec .side{display:contents}.chatsec #dayCard{order:-1}.chatsec .card{padding:16px}
+  .msgs{height:min(440px,56vh)}.chat h3{font-size:28px!important}
+  .sup{padding:0 13px;font-size:15px}
+}
+@media(max-width:460px){#helpBtn{display:none}.topr .on>span:last-child{font-size:0}.topr .on b{font-size:14px}.brand{font-size:23px;gap:9px}}
+@media(prefers-reduced-motion:reduce){.pop{display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <div class="brand"><i aria-hidden="true">IN</i>First Country In</div>
-    <div class="topr"><span class="on"><span class="pdot"></span><span><b id="lbOnline">–</b> online</span></span><button class="iconbtn" id="helpBtn" aria-label="How it works">?</button></div>
+    <nav class="nav" aria-label="Main">
+      <button id="goVote" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-5"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg>Vote</button>
+      <button id="goChat" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>World chat<span class="bdg" id="chatBdg"></span></button>
+      <button id="goRace" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6h4v6M10 20V6h4v14M15 20v-9h4v9"/></svg>Race</button>
+      <button id="goCom" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h4v4c0 3-2 4-4 4M14 8h4v4c0 3-2 4-4 4"/></svg>Comments</button>
+    </nav>
+    <div class="topr"><span class="on"><span class="pdot"></span><span><b id="lbOnline">–</b> online</span></span><a class="sup" id="sup" target="_blank" rel="noopener">Support</a><button class="iconbtn" id="helpBtn" aria-label="How it works">?</button></div>
   </div>
 
   <div class="offline" id="offline">Can't reach the server right now. Retrying…</div>
@@ -517,7 +580,7 @@ footer button{min-height:44px}
           </div>
           <div id="votePicked" style="display:none">
             <div class="chosen" id="votePick"></div>
-            <textarea class="reason" id="reason" maxlength="140" placeholder="Your reason (optional, shown after the reveal)" aria-label="Your reason"></textarea>
+            <textarea class="reason" id="reason" maxlength="140" placeholder="Add a comment (optional, shown after the reveal)" aria-label="Your comment"></textarea>
             <div class="count"><span id="rc">0</span>/140</div>
             <button class="btn" id="voteBtn" disabled>Vote</button>
           </div>
@@ -532,14 +595,32 @@ footer button{min-height:44px}
         <div class="stamps"><div class="hd">Your stamps <span id="stN"></span></div><div class="slots" id="slots"></div></div>
       </section>
     </div>
+    <section class="chatsec" id="chatSec" aria-label="World chat">
+      <div class="card chat">
+        <h3>World chat <label id="langBox" style="display:none">Read in <select id="lang"></select></label></h3>
+        <div class="msgs" id="msgs" aria-live="polite"><p class="muted">Loading…</p></div>
+        <form id="chatForm" autocomplete="off">
+          <div class="ctx" id="ctx"><span id="ctxT"></span><button type="button" id="ctxX">Cancel</button></div>
+          <div class="quick" id="quick"><button type="button" class="mk" id="mkPoll">Start a poll</button></div>
+          <input class="search" id="chatName" maxlength="20" placeholder="Your name" aria-label="Your name">
+          <div class="crow"><input class="search" id="chatText" maxlength="200" placeholder="Write in any language" aria-label="Message" style="grid-column:1/-1">
+          <div class="mkp" id="mkp" style="grid-column:1/-1"><input class="search" maxlength="40" placeholder="Answer 1" aria-label="Answer 1"><input class="search" maxlength="40" placeholder="Answer 2" aria-label="Answer 2"><input class="search" maxlength="40" placeholder="Answer 3 (optional)" aria-label="Answer 3"><input class="search" maxlength="40" placeholder="Answer 4 (optional)" aria-label="Answer 4"></div>
+          <div class="asn" id="asn"><span id="asnN"></span><button type="button" id="asnC">Change</button></div><button class="btn" id="chatSend" style="grid-column:2">Send</button></div>
+        </form>
+      </div>
+      <div class="side">
+        <div class="card" id="dayCard" style="display:none"><h3>Today's poll</h3><div id="dayPoll"></div></div>
+        <div class="card"><h3>Latest comments</h3><div id="lastCom"><p class="muted">Comments show up here after the reveal.</p></div><button class="btn ghost" id="allCom" type="button">See all comments</button></div>
+      </div>
+    </section>
     <div class="lead" id="top5"></div>
   </div>
 
-  <div class="tabs" role="tablist">
+  <div class="tabs" role="tablist" id="tabs">
     <button class="tab on" data-tab="vote"><span class="l">The race</span><span class="s">Race</span></button>
-    <button class="tab" data-tab="chat"><span class="l">Chat</span><span class="s">Chat</span></button>
+    <button class="tab" data-tab="why"><span class="l">Comments</span><span class="s">Comments</span></button>
     <button class="tab" data-tab="guess"><span class="l">Guess today's #1</span><span class="s">Guess</span></button>
-    <button class="tab" data-tab="why"><span class="l">More</span><span class="s">More</span></button>
+    <button class="tab" data-tab="more"><span class="l">More</span><span class="s">More</span></button>
   </div>
 
   <!-- VOTE -->
@@ -599,23 +680,13 @@ footer button{min-height:44px}
     </div>
   </section>
 
-  <!-- CHAT -->
-  <section class="pane" id="pane-chat">
-    <div class="card chat" id="chatCard">
-      <h3>World chat <label id="langBox" style="display:none">Read in <select id="lang"></select></label></h3>
-      <div class="msgs" id="msgs" aria-live="polite"><p class="muted">Loading…</p></div>
-      <form id="chatForm" autocomplete="off">
-        <input class="search" id="chatName" maxlength="20" placeholder="Your name" aria-label="Your name">
-        <input class="search" id="chatText" maxlength="200" placeholder="Write in any language" aria-label="Message">
-        <button class="btn" id="chatSend">Send</button>
-      </form>
-    </div>
-  </section>
-
   <!-- WHY -->
   <section class="pane" id="pane-why">
+    <div class="card"><h3>Comments <small>left with votes, shown after each reveal</small></h3><div class="reasons" id="reasons"></div></div>
+  </section>
+
+  <section class="pane" id="pane-more">
     <div class="more">
-      <div class="card"><h3>Voters' reasons</h3><div class="reasons" id="reasons"></div></div>
       <div class="card" style="max-width:560px">
         <h3>Your top 10 <small>countries you want in</small></h3>
         <div class="top10" id="top10"></div>
@@ -643,6 +714,7 @@ footer button{min-height:44px}
       <li><b>Vote for one country</b> each day. You can't change it.</li>
       <li>Votes stay <b>secret</b> until the countdown ends. Then the new standings appear.</li>
       <li>After 20 days, the <b>top 100</b> countries go through.</li>
+      <li><b>Join the world chat.</b> Write in your language, react, reply and start polls.</li>
       <li><b>Bring friends.</b> When they vote through your link, it shows in your passport.</li>
     </ol>
     <button class="btn" id="helpOk">Got it</button>
@@ -1046,6 +1118,7 @@ function show(id,on){$(id).style.display=on?"block":"none"}
 
 /* render */
 function renderStats(){
+  var su=$("sup"),ok=/^https:\/\//.test(S.support||"");su.style.display=ok?"inline-flex":"none";if(ok)su.href=S.support;
   $("sDay").textContent=S.day+"/"+S.days;
   $("sAll").textContent=(S.totalVotes!=null?S.totalVotes:S.allVotes).toLocaleString();
   if(S.online!=null)$("lbOnline").textContent=Math.max(1,S.online).toLocaleString();
@@ -1056,6 +1129,7 @@ function renderStats(){
 }
 function render(){
   if(!S)return;
+  if(lastChat&&S)drawChat(lastChat);if(S&&S.revealed!==render.r){render.r=S.revealed;loadReasons()}
   renderTop5();renderWin();renderVote();renderGuess();renderLast();renderFights();renderResult();renderStand();renderTop10();if(panelId)openPanel(panelId);paintMap();
 }
 function renderVote(){
@@ -1309,8 +1383,9 @@ function renderFights(){
 /* reasons */
 function loadReasons(){return api("/api/reasons").then(renderReasons).catch(function(){})}
 function renderReasons(d){
+  var lb=$("lastCom");if(d.items&&d.items.length){lb.innerHTML="";var sn={};d.items.slice().sort(function(a,b){return b.day-a.day||b.hearts-a.hearts||b.rid-a.rid}).filter(function(it){var k=it.id+it.text.toLowerCase();return sn[k]?false:sn[k]=1}).slice(0,4).forEach(function(it){var r=el("div","lc"),h=el("div","h");h.appendChild(flagEl(it.id));h.appendChild(el("b",null,"Voted for "+nm(it.id)));if(it.hearts)h.appendChild(el("span",null,"♥ "+it.hearts));r.appendChild(h);var tx=el("div",null,it.text);tx.dir="auto";r.appendChild(tx);lb.appendChild(r)})}
   var box=$("reasons");box.innerHTML="";
-  if(!d.items||!d.items.length){var c=el("div","card");c.appendChild(el("p","muted","Reasons show up here after each reveal. Leave one with your vote."));box.appendChild(c);return}
+  if(!d.items||!d.items.length){var c=el("div","card");c.appendChild(el("p","muted","Comments show up here after each reveal. Leave one with your vote."));box.appendChild(c);return}
   var seen={};
   d.items.filter(function(it){var k=it.day+"|"+it.id+"|"+it.text.toLowerCase();if(seen[k])return false;seen[k]=1;return true}).forEach(function(it){
     var c=el("div","rs"),h=el("div","h");h.appendChild(flagEl(it.id));h.appendChild(el("b",null,nm(it.id)));h.appendChild(el("span",null,"· day "+it.day));
@@ -1340,9 +1415,8 @@ $("cfYes").onclick=function(){var b=this;if(!sel.vote||b.disabled)return;b.disab
 $("guessBtn").onclick=function(){var b=this;if(!sel.guess)return;b.disabled=true;
   api("/api/guess","POST",{id:sel.guess}).then(function(d){sel.guess=null;apply(d);toast("Guess locked")}).catch(function(e){toast(e.message,true);b.disabled=false})};
 /* chat */
-var chatSig="",reported={},wide=window.matchMedia("(min-width:901px)"),lastChat=null,TR={},orig={},trOff=false,trBusy=false;
-function placeChat(){var c=$("chatCard");if(wide.matches)$("raceSide").insertBefore(c,$("raceSide").firstChild);else $("pane-chat").appendChild(c);if(wide.matches&&tab==="chat")switchTab("vote")}
-function chatOpen(){return !document.hidden&&(tab==="chat"||(tab==="vote"&&wide.matches))}
+var chatSig="",reported={},lastChat=null,TR={},orig={},trOff=false,trBusy=false,chatSeen=false,openPick=0,replyTo=null,EMO=["❤️","😂","🔥","👏","😮","😢"];
+try{var lastRead=+localStorage.getItem("fci_read")||0}catch(e){lastRead=0}
 var LANGS="en hi id es pt fr ar ru de it nl tr ja ko zh-Hans zh-Hant vi th bn ur ta te mr gu pa ne si fa he uk pl cs ro hu el sv da nb fi ms fil sw am sr hr bg kk uz".split(" ");
 function myLang(){try{var v=localStorage.getItem("fci_lang");if(LANGS.indexOf(v)>=0)return v}catch(e){}
   var l=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||"en"];
@@ -1356,36 +1430,77 @@ function translate(){
   api("/api/translate","POST",{lang:lang,ids:ids}).then(function(d){trBusy=false;if(d.off){trOff=true;return}$("langBox").style.display="flex";
     var n=0;for(var k in d.items){t[k]=d.items[k];n++}if(n){if(lang===LANG)drawChat(lastChat);if(n<ids.length)setTimeout(translate,400)}else if(lang!==LANG)translate()}).catch(function(){trBusy=false});
 }
+
 function ago(ms){var m=Math.floor(ms/60000);return m<1?"now":m<60?m+"m":m<1440?Math.floor(m/60)+"h":Math.floor(m/1440)+"d"}
 function loadChat(){return api("/api/chat").then(function(d){drawChat(d);translate()}).catch(function(){if(!chatSig)$("msgs").textContent="Couldn't load the chat. Retrying…"})}
+function act(path,id,n){return api(path,"POST",{id:id,n:n}).then(function(d){drawChat(d)}).catch(function(e){toast(e.message,true)})}
+function burst(at,e){if(calm)return;var r=at.getBoundingClientRect();for(var i=0;i<5;i++){var p=el("div","pop",e);p.style.cssText="left:"+(r.left+r.width/2-15)+"px;top:"+(r.top-10)+"px;--x:"+(Math.random()*110-55)+"px;--r:"+(Math.random()*70-35)+"deg;animation-delay:"+i*50+"ms";document.body.appendChild(p);setTimeout(function(q){q.remove()},1200,p)}}
+function pollBox(id,opts,p,ids){
+  var b=el("div","poll"),sum=p.n.reduce(function(a,x){return a+x},0),done=p.my!=null,w=document.createDocumentFragment();
+  opts.forEach(function(o,i){var k=el("button",p.my===i?"on":""),pc=sum?Math.round(p.n[i]/sum*100):0;k.type="button";
+    if(done){var f=el("i");f.style.width=pc+"%";k.appendChild(f)}if(ids)k.appendChild(flagEl(ids[i]));var s=el("span",null,o);s.dir="auto";k.appendChild(s);if(done)k.appendChild(el("span","pc num",pc+"%"));
+    k.setAttribute("aria-pressed",p.my===i);k.onclick=function(){if(p.my!==i)act("/api/poll",id,i)};b.appendChild(k)});
+  w.appendChild(b);w.appendChild(el("div","pn",(sum?plural(sum,"answer"):"No answers yet")+(done?". Tap another to change yours.":". Tap to answer.")));return w}
+function drawDaily(d){show("dayCard",!!d);if(!d)return;var b=$("dayPoll");b.innerHTML="";b.appendChild(el("p","dq",nm(d.ids[0])+" or "+nm(d.ids[1])+": who will be ahead after the next reveal?"));b.appendChild(pollBox(d.id,d.ids.map(nm),d,d.ids))}
+function drawBadge(){var n=0;if(lastChat){if(chatSeen&&!document.hidden&&lastChat.items.length){lastRead=lastChat.items[lastChat.items.length-1].id;try{localStorage.setItem("fci_read",lastRead)}catch(e){}}n=lastChat.items.filter(function(x){return !x.mine&&x.id>lastRead}).length}
+  var b=$("chatBdg");b.textContent=n>50?"50+":n;b.classList.toggle("on",n>0);b.setAttribute("aria-label",plural(n,"new message"))}
 function drawChat(d,jump){
-  lastChat=d;var T=TR[LANG]||{},sig=d.items.map(function(x){return x.id+(T[x.id]!=null?"t":"")+(orig[x.id]?"o":"")}).join()+"|"+LANG+Math.floor(d.now/60000);
-  if(sig===chatSig&&!jump)return;
-  var box=$("msgs"),end=jump||!chatSig||box.scrollHeight-box.scrollTop-box.clientHeight<60,top=box.scrollTop;chatSig=sig;box.innerHTML="";
+  lastChat=d;drawBadge();var T=TR[LANG]||{},sig=JSON.stringify([d.items.map(function(x){return[x.id,T[x.id]!=null,!!orig[x.id],x.re,x.my,x.poll]}),d.daily,LANG,openPick,Math.floor(d.now/60000),!!S]);
+  if(sig===chatSig&&!jump)return;if(S)drawDaily(d.daily);
+  var box=$("msgs"),end=jump||!chatSig||box.scrollHeight-box.scrollTop-box.clientHeight<70,top=box.scrollTop;chatSig=sig;box.innerHTML="";
   if(!d.items.length)box.appendChild(el("p","muted","No messages yet. Say hello."));
   d.items.forEach(function(x){
-    var m=el("div","msg"+(x.mine?" mine":"")),w=el("div","who");
-    if(x.vc){var f=isoFlag(x.vc);f.title=isoName(x.vc);f.alt=isoName(x.vc);f.loading="eager";w.appendChild(f)}
-    w.appendChild(el("b",null,x.name));w.appendChild(el("span",null,ago(d.now-x.ts)));
-    if(!x.mine){var rp=el("button","rp",reported[x.id]?"Reported":"Report");rp.type="button";rp.disabled=!!reported[x.id];
-      rp.onclick=function(){rp.disabled=true;api("/api/report","POST",{id:x.id}).then(function(){reported[x.id]=1;rp.textContent="Reported"}).catch(function(e){rp.disabled=false;toast(e.message,true)})};w.appendChild(rp)}
-    m.appendChild(w);var tt=T[x.id],has=!x.mine&&tt!=null&&tt.trim().toLowerCase()!==x.text.trim().toLowerCase(),bd=el("div",null,has&&!orig[x.id]?tt:x.text);bd.dir="auto";m.appendChild(bd);
-    if(has){var so=el("button","so",orig[x.id]?"Show translation":"Translated. Show original");so.type="button";so.onclick=function(){orig[x.id]=!orig[x.id];drawChat(lastChat)};m.appendChild(so)}
-    box.appendChild(m)});
+    var m=el("div","msg"+(x.mine?" mine":"")),av=x.vc?isoFlag(x.vc,"av"):el("span","av"),bod=el("div","bod"),bub=el("div","bub"),w=el("div","who");m.id="m"+x.id;av.className="av";
+    if(x.vc){av.title=av.alt=isoName(x.vc);av.loading="eager"}m.appendChild(av);
+    w.appendChild(el("b",null,x.name));w.appendChild(el("span",null,ago(d.now-x.ts)));bub.appendChild(w);
+    if(x.reply){var q=el("button","qt",x.reply.name+": "+x.reply.text);q.type="button";q.onclick=function(){var o=$("m"+x.reply.id);if(!o)return;$("msgs").scrollTop=o.offsetTop-$("msgs").offsetTop-40;o.classList.add("flash");setTimeout(function(){o.classList.remove("flash")},1300)};bub.appendChild(q)}
+    // a translated poll carries its answers after | signs
+    var full=[x.text].concat(x.poll?x.poll.opts:[]).join(" | "),tt=T[x.id],has=!x.mine&&tt!=null&&tt.trim().toLowerCase()!==full.trim().toLowerCase(),parts=has?tt.split("|").map(function(s){return s.trim()}):null;
+    if(has&&x.poll&&parts.length!==x.poll.opts.length+1)has=false;if(has&&!x.poll)parts=[tt];var tr=has&&!orig[x.id],bd=el("div",x.poll?"dq":null,tr?parts[0]:x.text);bd.dir="auto";bub.appendChild(bd);
+    if(x.poll)bub.appendChild(pollBox(x.id,tr?parts.slice(1):x.poll.opts,x.poll));
+    if(has){var so=el("button","so",orig[x.id]?"Show translation":"Translated. Show original");so.type="button";so.onclick=function(){orig[x.id]=!orig[x.id];drawChat(lastChat)};bub.appendChild(so)}
+    bod.appendChild(bub);
+    var a=el("div","act"),re=x.re||{},my=x.my||[];
+    EMO.forEach(function(e,i){if(!re[i])return;var r=el("button","rx"+(my.indexOf(i)>=0?" on":""),e+" "+re[i]);r.type="button";r.setAttribute("aria-pressed",my.indexOf(i)>=0);r.onclick=function(){if(my.indexOf(i)<0)burst(r,e);act("/api/react",x.id,i)};a.appendChild(r)});
+    var ad=el("button",null,"React");ad.type="button";ad.setAttribute("aria-expanded",openPick===x.id);ad.onclick=function(){openPick=openPick===x.id?0:x.id;drawChat(lastChat)};a.appendChild(ad);
+    var rb=el("button",null,"Reply");rb.type="button";rb.onclick=function(){setReply(x)};a.appendChild(rb);
+    if(!x.mine){var rp=el("button",null,reported[x.id]?"Reported":"Report");rp.type="button";rp.disabled=!!reported[x.id];
+      rp.onclick=function(){rp.disabled=true;api("/api/report","POST",{id:x.id}).then(function(){reported[x.id]=1;rp.textContent="Reported"}).catch(function(e){rp.disabled=false;toast(e.message,true)})};a.appendChild(rp)}
+    bod.appendChild(a);
+    if(openPick===x.id){var pk=el("div","pickr");EMO.forEach(function(e,i){var b=el("button",null,e);b.type="button";b.setAttribute("aria-label","React with "+e);b.onclick=function(){if(my.indexOf(i)<0)burst(b,e);openPick=0;act("/api/react",x.id,i)};pk.appendChild(b)});bod.appendChild(pk)}
+    m.appendChild(bod);box.appendChild(m)});
   box.scrollTop=end?box.scrollHeight:top;
 }
-try{$("chatName").value=localStorage.getItem("fci_name")||""}catch(e){}
-$("chatForm").onsubmit=function(ev){ev.preventDefault();var n=$("chatName").value.trim(),t=$("chatText").value.trim(),b=$("chatSend");
+/* composer */
+var NAME="";try{NAME=localStorage.getItem("fci_name")||""}catch(e){}
+function drawName(){show("chatName",!NAME);$("chatName").value=NAME;show("asn",!!NAME);$("asnN").textContent="Chatting as "+NAME}
+drawName();$("asnC").onclick=function(){NAME="";drawName();$("chatName").focus()};
+function setReply(x){replyTo=x?x.id:null;$("ctx").style.display=x?"flex":"none";if(x){$("ctxT").textContent="Replying to "+x.name+": "+x.text;$("chatText").focus()}}
+$("ctxX").onclick=function(){setReply(null)};
+["👋","😂","🔥","❤️","🏆","💪"].forEach(function(e){var b=el("button",null,e);b.type="button";b.setAttribute("aria-label","Add "+e);b.onclick=function(){var t=$("chatText");if(t.value.length<195)t.value+=e;t.focus()};$("quick").insertBefore(b,$("mkPoll"))});
+var polling=false;function setPoll(on){polling=on;$("mkp").classList.toggle("on",on);$("mkPoll").classList.toggle("on",on);$("mkPoll").textContent=on?"Cancel poll":"Start a poll";$("chatText").placeholder=on?"Ask a question":"Write in any language";$("chatSend").textContent=on?"Post poll":"Send";if(!on)$("mkp").querySelectorAll("input").forEach(function(i){i.value=""})}
+$("mkPoll").onclick=function(){setPoll(!polling);$("chatText").focus()};
+$("chatForm").onsubmit=function(ev){ev.preventDefault();var n=(NAME||$("chatName").value).trim(),t=$("chatText").value.trim(),b=$("chatSend"),p=null;
   if(!n){$("chatName").focus();toast("Add a name first",true);return}
-  if(!t||b.disabled)return;b.disabled=true;
-  api("/api/chat","POST",{name:n,text:t}).then(function(d){try{localStorage.setItem("fci_name",n)}catch(e){}$("chatText").value="";drawChat(d,true)})
+  if(!t){$("chatText").focus();if(polling)toast("Write your question first",true);return}if(b.disabled)return;
+  if(polling){p=[].map.call($("mkp").querySelectorAll("input"),function(i){return i.value.trim()}).filter(Boolean);if(p.length<2){toast("Add at least 2 answers",true);return}}
+  b.disabled=true;var body={name:n,text:t};if(p)body.poll=p;if(replyTo)body.reply=replyTo;
+  api("/api/chat","POST",body).then(function(d){NAME=n;try{localStorage.setItem("fci_name",n)}catch(e){}drawName();$("chatText").value="";setReply(null);if(polling)setPoll(false);drawChat(d,true)})
     .catch(function(e){toast(e.message,true)}).then(function(){b.disabled=false})};
-setInterval(function(){if(chatOpen())loadChat()},8000);
-(wide.addEventListener?wide.addEventListener.bind(wide,"change"):wide.addListener.bind(wide))(function(){placeChat();if(chatOpen())loadChat()});placeChat();if(chatOpen())loadChat();
+/* quick refresh while the chat is on screen, slow when it isn't */
+var chatAt=0;setInterval(function(){if(!document.hidden&&Date.now()-chatAt>(chatSeen?8000:45000)){chatAt=Date.now();loadChat()}},1000);
+if(window.IntersectionObserver)new IntersectionObserver(function(e){chatSeen=e[e.length-1].isIntersecting;drawBadge()},{threshold:.25}).observe($("msgs"));
+$("raceSide").insertBefore($("stand").parentNode,$("raceSide").firstChild);
+/* main menu */
+function goTo(id){$(id).scrollIntoView({behavior:calm?"auto":"smooth",block:"start"})}
+$("goVote").onclick=function(){if(innerWidth<=900)goTo("pass");else window.scrollTo({top:0,behavior:calm?"auto":"smooth"})};
+$("goChat").onclick=function(){goTo("chatSec")};
+$("goRace").onclick=function(){switchTab("vote");goTo("tabs")};
+$("goCom").onclick=$("allCom").onclick=function(){switchTab("why");goTo("tabs")};
 
 /* tabs + modals */
 function switchTab(t){tab=t;document.querySelectorAll(".tab").forEach(function(b){b.classList.toggle("on",b.dataset.tab===t)});
-  document.querySelectorAll(".pane").forEach(function(p){p.classList.toggle("on",p.id==="pane-"+t)});if(t==="why")loadReasons();if(chatOpen())loadChat();paintMap()}
+  document.querySelectorAll(".pane").forEach(function(p){p.classList.toggle("on",p.id==="pane-"+t)});if(t==="why")loadReasons();paintMap()}
 document.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){switchTab(b.dataset.tab)}});
 function modal(id,on){$(id).classList.toggle("on",on)}
 $("helpBtn").onclick=$("helpBtn2").onclick=function(){modal("help",true)};

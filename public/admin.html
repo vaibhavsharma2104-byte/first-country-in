@@ -80,6 +80,12 @@
         <div id="gb"></div>
       </div>
       <div class="card" style="grid-column:1/-1">
+        <h2>Support button <small id="supNow"></small></h2>
+        <p class="muted">Paste your payment link (for example from PayPal, Stripe, Ko-fi or Buy Me a Coffee). Leave it empty to hide the button.</p>
+        <input id="supLink" type="url" placeholder="https://">
+        <button id="supSave">Save link</button> <span class="muted" id="supMsg"></span>
+      </div>
+      <div class="card" style="grid-column:1/-1">
         <h2>Chat <small>newest first</small></h2>
         <div id="chat"></div>
       </div>
@@ -102,7 +108,7 @@ function iflag(code,cls){var i=el("img","flag"+(cls?" "+cls:""));i.alt="";var f=
 function iname(code){return ISO2[code]?ISO2[code][0]:code}
 
 var KEY=null;try{KEY=localStorage.getItem("fci_admin_key")}catch(e){}
-var timer=null;
+var timer=null,supInit=false;
 
 function rows(box,items,render){box.innerHTML="";if(!items.length){box.appendChild(el("div","row muted","Nothing yet."));return}
   items.forEach(function(it,i){box.appendChild(render(it,i))})}
@@ -120,12 +126,13 @@ function draw(d){
   var gb=$("gb");gb.innerHTML="";
   var g=el("div");d.guessTally.length?d.guessTally.slice(0,8).forEach(function(it){var r=el("div","row");r.appendChild(cflag(it.id));r.appendChild(el("span",null,nm(it.id)));r.appendChild(el("span","v num",it.v));g.appendChild(r)}):g.appendChild(el("div","row muted","None."));gb.appendChild(g);
   rows($("chat"),d.chat||[],function(it){var r=el("div","row");if(it.hidden)r.style.opacity=.5;r.appendChild(iflag(it.vc));
-    var tx=el("div");tx.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere";tx.appendChild(el("b",null,it.name+": "));tx.appendChild(document.createTextNode(it.text));if(it.en&&it.en!==it.text)tx.appendChild(el("div","muted","English: "+it.en));
+    var tx=el("div");tx.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere";tx.appendChild(el("b",null,it.name+": "));tx.appendChild(document.createTextNode(it.text+(it.poll?"  [Poll: "+JSON.parse(it.poll).join(" / ")+"]":"")));if(it.en&&it.en!==it.text)tx.appendChild(el("div","muted","English: "+it.en));
     if(it.hidden||it.reports)tx.appendChild(el("div","muted",[it.hidden?"hidden":"",it.reports?it.reports+(it.reports===1?" report":" reports"):""].filter(Boolean).join(" · ")));r.appendChild(tx);
     function act(label,action,ask){var b=el("button","ghost",label);b.style.cssText="padding:5px 10px;font-size:12.5px";b.onclick=function(){
       if(ask&&b.textContent===label){b.textContent="Sure?";return}
       fetch("/api/admin/chat",{method:"POST",headers:{"x-admin-key":KEY,"content-type":"application/json"},body:JSON.stringify({id:it.id,action:action})}).then(poll)};r.appendChild(b)}
     if(it.hidden)act("Restore","restore");else act("Delete","hide");act("Block person","block",true);return r});
+  $("supNow").textContent=d.support?"showing on the site":"hidden";if(!supInit){supInit=true;$("supLink").value=d.support||""}
   var t=new Date();$("refresh").textContent="updated "+t.toLocaleTimeString();
 }
 
@@ -141,6 +148,9 @@ function fail(msg){try{localStorage.removeItem("fci_admin_key")}catch(e){}KEY=nu
 function show(){$("gate").style.display="none";$("app").style.display="block"}
 function start(){show();poll();if(timer)clearInterval(timer);timer=setInterval(poll,5000)}
 
+$("supSave").onclick=function(){var b=this;b.disabled=true;$("supMsg").textContent="Saving…";
+  fetch("/api/admin/support",{method:"POST",headers:{"x-admin-key":KEY,"content-type":"application/json"},body:JSON.stringify({link:$("supLink").value})}).then(function(r){return r.json()}).then(function(d){
+    b.disabled=false;$("supMsg").textContent=d.error||(d.support?"Saved. The Support button is on the site.":"Saved. The Support button is hidden.");poll()}).catch(function(){b.disabled=false;$("supMsg").textContent="Couldn't save. Try again."})};
 $("enter").onclick=function(){var v=$("key").value.trim();if(!v)return;KEY=v;try{localStorage.setItem("fci_admin_key",v)}catch(e){}$("gateErr").textContent="";start()};
 $("key").addEventListener("keydown",function(e){if(e.key==="Enter")$("enter").click()});
 $("logout").onclick=function(){fail("")};
